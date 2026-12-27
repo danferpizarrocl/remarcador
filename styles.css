@@ -106,10 +106,8 @@ input:disabled{opacity:.8;border-style:dashed}
 #dlgEliminar .alerta{display:block;width:72px;height:72px;margin:4px auto 6px;stroke-width:1.8}
 #dlgEliminar ul{margin:8px 0 16px;padding-left:22px;font-weight:600}
 #dlgEliminar p{font-weight:600}
-#dlgEliminar input{background:#fff;color:#A50E05;border:2px solid #D3180C}
 #dlgEliminar .btn{border:2px solid #D3180C;background:#fff;color:#A50E05;font-weight:700}
 #dlgEliminar .btn.peligro{background:#D3180C;color:#fff}
-#dlgEliminar .btn:disabled{opacity:.45}
 #dlgEliminar.final{background:#D3180C;color:#fff;border-color:#fff;text-align:center;animation:alarma .7s ease-in-out infinite alternate}
 #dlgEliminar.final::backdrop{background:rgba(120,6,0,.86)}
 #dlgEliminar.final h2{font-size:29px;line-height:1.15}

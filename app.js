@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='0.9';
+var APP_NAME=document.title,APP_VERSION='1.0';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -627,13 +627,11 @@ var APP_NAME=document.title,APP_VERSION='0.9';
   }
   function mesesTexto(k){return k===1?'1 mes guardado':k+' meses guardados'}
   function pedirEliminar(h){
-    var d=$('dlgEliminar'),k=h.historial.length,limpio=function(t){return t.trim().replace(/\s+/g,' ').toLowerCase()};
+    var d=$('dlgEliminar'),k=h.historial.length;
     d.classList.remove('final');
     $('elimCuerpo').innerHTML=ic('alerta').replace('class="ic"','class="ic alerta"')+'<h2 id="elimTitulo">Vas a eliminar '+esc(h.nombre)+'</h2><p>Se perderá para siempre:</p><ul><li>'+cantidadTexto(h.actual)+', con sus lecturas</li>'+
       (k?'<li>Todo el historial: '+mesesTexto(k)+'</li>':'')+'<li>La boleta de '+mesTexto(h.actual.mes).toLowerCase()+'</li></ul>'+
-      '<label class="campo"><span>Escribe "'+esc(h.nombre)+'" para continuar</span><input id="elimNombre" autocomplete="off" autocapitalize="off"></label>'+
-      '<button class="btn peligro" id="elimSeguir" disabled>'+ic('basura')+'Eliminar</button><button class="btn" id="elimNo">Cancelar</button>';
-    $('elimNombre').oninput=function(){$('elimSeguir').disabled=limpio(this.value)!==limpio(h.nombre)};
+      '<button class="btn peligro" id="elimSeguir">'+ic('basura')+'Eliminar</button><button class="btn" id="elimNo">Cancelar</button>';
     $('elimNo').onclick=function(){d.close()};
     $('elimSeguir').onclick=function(){
       d.classList.add('final');d.scrollTop=0;
@@ -642,7 +640,7 @@ var APP_NAME=document.title,APP_VERSION='0.9';
       $('elimNo').onclick=function(){d.close()};$('elimSi').onclick=function(){d.close();eliminarCasa(h)};
       $('elimNo').focus();
     };
-    d.showModal();
+    d.showModal();$('elimNo').focus();
   }
   function eliminarCasa(h){
     var i=todo.hogares.indexOf(h),quedan=todo.hogares.length-1,nombre=h.nombre;
