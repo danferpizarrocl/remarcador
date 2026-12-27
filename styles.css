@@ -136,6 +136,11 @@ body.inicio{display:flex;flex-direction:column;height:100dvh;padding-bottom:0;ov
 #dlgEliminar p{font-weight:600}
 #dlgEliminar .btn{border:2px solid #D3180C;background:#fff;color:#A50E05;font-weight:700}
 #dlgEliminar .btn.peligro{background:#D3180C;color:#fff}
+#dlgCliente .alerta{display:block;width:44px;height:44px;margin:2px auto 6px;color:var(--mal)}
+#dlgCliente h2,#dlgCliente p{text-align:center;overflow-wrap:anywhere}
+#dlgCliente .datos{margin-bottom:8px}
+#dlgCliente .datos dt{min-width:0;overflow-wrap:anywhere}
+#dlgCliente .suma dd{font-size:18px;white-space:normal;overflow-wrap:anywhere}
 #dlgEliminar.final{background:#D3180C;color:#fff;border-color:#fff;text-align:center;animation:alarma .7s ease-in-out infinite alternate}
 #dlgEliminar.final::backdrop{background:rgba(120,6,0,.86)}
 #dlgEliminar.final h2{font-size:29px;line-height:1.15}

@@ -82,6 +82,8 @@
     <div id="boletaGuardada" hidden><span>La boleta se borra sola al guardar el mes.</span><button type="button" id="borrarBoleta">Borrar boleta</button></div>
     <p class="nota centro">o complétala a mano</p>
     <div class="tarjeta">
+      <label class="campo" id="campoCliente"><span><svg class="ic" aria-hidden="true"><use href="#i-boleta"/></svg>N° de cliente</span><small>Opcional. Te aviso si la boleta es de otra casa.</small>
+        <input id="cliente" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Está en la boleta"></label>
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-rayo"/></svg>kWh consumidos</span><small>Sale entre paréntesis en el detalle de la cuenta, junto a "Electricidad consumida".</small>
         <input id="kwh" data-t="kwh" inputmode="decimal" autocomplete="off" placeholder="0"></label>
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-peso"/></svg>Costo de la electricidad ($)</span><small>El monto de "Electricidad consumida".</small>
@@ -175,6 +177,7 @@
   <button class="btn" id="repartir"><svg class="ic" aria-hidden="true"><use href="#i-repartir"/></svg>Asignar</button>
   <button class="btn sec" id="cancelarReparto">Cancelar</button>
 </dialog>
+<dialog id="dlgCliente" aria-labelledby="cliTitulo"><div id="cliCuerpo"></div></dialog>
 <dialog id="dlgCopia" aria-labelledby="copiaTitulo"><div id="copiaCuerpo"></div></dialog>
 <input type="file" id="archivoCopia" hidden>
 <dialog id="dlgEliminar" aria-labelledby="elimTitulo"><div id="elimCuerpo"></div></dialog>

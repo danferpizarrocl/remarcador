@@ -78,6 +78,17 @@
     if(hay.actual.length!==1||hay.anterior.length!==1||c.p!==b.p||c.v==null||b.v==null)return null;
     return {m:{n:c.id||null,anterior:b.v,actual:c.v,cte:c.cte||1},en:{p:c.p,l:[c.l,b.l].filter(function(x){return x.length})}};
   }
+  /* N° de cliente. En las de CGE la etiqueta es un dibujo: es el número suelto que se repite y que además va dentro del código de barras. Si hay dudas queda en null. */
+  function buscarCliente(paginas,texto){
+    var veces={},barras='',m=texto.match(/(?:n[°ºo.]* ?(?:de )?|numero (?:de )?)cliente:? ?(\d[\d.]{4,13}\d)(?![\d.]*-?\d)/);
+    if(m)return m[1].replace(/\D/g,'');
+    paginas.forEach(function(p){p.forEach(function(i){
+      var t=i.str.trim();
+      if(/^\d{20,}$/.test(t))barras+=' '+t;else if(/^\d{5,12}$/.test(t))veces[t]=(veces[t]||0)+1;
+    })});
+    var c=Object.keys(veces).filter(function(t){return veces[t]>1&&barras.indexOf(t)>=0});
+    return c.length===1?c[0]:null;
+  }
   /* Une en líneas los textos que están a la misma altura, de arriba hacia abajo. */
   function lineas(items,tol,ocr){
     var ls=[];
@@ -104,7 +115,7 @@
   /* paginas = [[{str,x,y,caja}]] → {mes,periodo,medidor,kwh,elec,total,cargos,otros,donde} ; donde[dato] = {p:página, l:[cajas de cada línea]} ; lo que no aparece queda en null */
   function interpretar(paginas,op){
     var ocr=op&&op.ocr,tol=ocr?op.tol:3,norm=ocr?function(s){return corregir(plano(s))}:plano;
-    var b={mes:null,periodo:null,medidor:null,donde:{},kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(function(p){return lineas(p,tol)});
+    var b={mes:null,periodo:null,cliente:null,medidor:null,donde:{},kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(function(p){return lineas(p,tol)});
     var texto=plano(todo.map(function(l){return l.join('\n')}).join('\n').replace(/\n/g,' '));
     var pag=paginas.find(function(p){return p.some(function(i){return /^detalle de mi cuenta/.test(norm(i.str))})})||(ocr?paginas[0]:null);
     if(!pag)return null;
@@ -148,6 +159,7 @@
       m=ubicar(paginas,/^periodo de lectura: ?[\d/]{10} ?- ?[\d/]{10}/,tol);if(m)b.donde.mes=m;
     }
 
+    if(!ocr)b.cliente=buscarCliente(paginas,texto);
     m=buscarMedidor(paginas,tol);
     if(m){b.medidor=m.m;if(m.en.l.length)b.donde.medidor=m.en}
 

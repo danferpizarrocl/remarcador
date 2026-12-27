@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.0';
+var APP_NAME=document.title,APP_VERSION='2.1';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -99,12 +99,72 @@ var APP_NAME=document.title,APP_VERSION='2.0';
     var a=datos.actual;
     $('mes').value=a.mes;$('mes').disabled=!!datos.pausa;
     $('mes').onchange=function(){if(/^\d{4}-\d{2}$/.test(this.value)){a.mes=this.value;guardar()}else this.value=a.mes};
+    pintarCliente();
     conectar($('kwh'),a,'kwh','kwh');conectar($('elec'),a,'elec','pesos');conectar($('total'),a,'total','pesos');
     $('cargos').innerHTML=Calc.CARGOS.map(function(c){
       return '<label class="campo"><span>'+ic(ICONO[c.id])+c.label+' ($)</span>'+(c.ayuda?'<small>'+c.ayuda+'</small>':'')+
         '<input data-c="'+c.id+'" inputmode="numeric" autocomplete="off" placeholder="0 si no viene"></label>'}).join('');
     $('cargos').querySelectorAll('input').forEach(function(i){conectar(i,a.cargos,i.dataset.c,'pesos')});
     pintarOtros();pintarMedidores();
+  }
+  /* ---------- ¿La boleta es de esta casa? Se compara el N° de cliente; si la boleta no lo trae (foto), el del medidor. ---------- */
+  function digitos(t){return String(t||'').replace(/\D/g,'').slice(0,12)}
+  function igualNum(x,y){return !!x&&!!y&&String(x).replace(/^0+/,'')===String(y).replace(/^0+/,'')}
+  function medidorDe(h){
+    var m=[h.actual,h.pausa].concat(h.historial).find(function(x){return x&&x.medidor&&x.medidor.n});
+    return m?m.medidor.n:null;
+  }
+  /* En una foto se puede leer mal un dígito: solo cuenta como distinto si cambian varios. */
+  function muyDistinto(x,y){
+    if(!x||!y||x.length!==y.length)return false;
+    var d=0;for(var i=0;i<x.length;i++)if(x[i]!==y[i])d++;return d>2;
+  }
+  function deOtraCasa(b){
+    if(simulando)return null;
+    var otras=todo.hogares.filter(function(h){return h!==datos}),mio;
+    if(b.cliente){
+      if(igualNum(b.cliente,datos.cliente))return null;
+      var o=otras.find(function(h){return igualNum(h.cliente,b.cliente)});
+      return o||datos.cliente?{que:'cliente',leido:b.cliente,mio:datos.cliente,otra:o}:null;
+    }
+    var n=b.medidor&&b.medidor.n;mio=medidorDe(datos);
+    if(!n||igualNum(n,mio))return null;
+    var c=otras.find(function(h){return igualNum(medidorDe(h),n)});
+    return c||muyDistinto(n,mio)?{que:'medidor',leido:n,mio:mio,otra:c}:null;
+  }
+  var pendiente=null;
+  /* alCrear(casa) sigue con la boleta en la casa nueva; alCancelar la descarta. */
+  function avisarOtraCasa(x,mano,alCrear,alCancelar){
+    var d=$('dlgCliente'),crear=false,n=esc(datos.nombre);
+    $('cliCuerpo').innerHTML=ic('alerta').replace('class="ic"','class="ic alerta"')+'<h2 id="cliTitulo">'+(x.otra?'Esta boleta es de otra casa':'Esta boleta no es de '+n)+'</h2><p>El número de '+x.que+' no coincide.</p>'+
+      '<dl class="datos"><div><dt>'+(mano?'El que escribiste':'El de la boleta')+'</dt><dd class="mal">'+esc(x.leido)+'</dd></div><div><dt>El de '+n+'</dt><dd>'+(x.mio?esc(x.mio):'Sin número')+'</dd></div>'+
+      (x.otra?'<div class="suma"><dt>Ya está en</dt><dd>'+esc(x.otra.nombre)+'</dd></div>':'')+'</dl>'+
+      (x.otra?'':'<p class="nota">'+(x.que==='cliente'?'¿Te cambiaron el número? Corrígelo en Ajustes.':'¿Te cambiaron el medidor? Sube la boleta en PDF.')+'</p><button class="btn" id="cliCrear">'+ic('mas')+'Crear casa nueva</button>')+
+      '<button class="btn'+(x.otra?'':' sec')+'" id="cliNo">Cancelar</button>';
+    if(!x.otra)$('cliCrear').onclick=function(){crear=true;pendiente={cliente:x.que==='cliente'?x.leido:null,seguir:alCrear,cancelar:alCancelar};d.close();pedirHogar()};
+    $('cliNo').onclick=function(){d.close()};
+    d.onclose=function(){if(!crear)alCancelar()};
+    d.showModal();
+  }
+  function comprobarBoleta(b){
+    var x=deOtraCasa(b);
+    if(!x){revisar(b);return}
+    avisarOtraCasa(x,false,function(){revisar(b)},function(){b.vistas.forEach(function(c){c.width=c.height=0})});
+  }
+  function pintarCliente(){
+    var a=datos.actual,c=$('cliente');
+    c.value=a.cliente||'';
+    c.onchange=function(){
+      var v=digitos(c.value),x;c.value=v;
+      if(!v){delete a.cliente;guardar();return}
+      /* Mientras sea el primer número de la casa y se haya escrito aquí, corregirlo no es una boleta equivocada. */
+      if(datos.clienteNuevo&&!todo.hogares.some(function(h){return h!==datos&&igualNum(h.cliente,v)}))datos.cliente=v;
+      x=deOtraCasa({cliente:v});
+      if(!x){a.cliente=v;if(!simulando&&!datos.cliente){datos.cliente=v;datos.clienteNuevo=true}guardar();return}
+      avisarOtraCasa(x,true,function(){a=datos.actual;a.cliente=v;guardar();pintarCliente()},function(){delete a.cliente;guardar();if(datos.actual===a)c.value=''});
+      /* En la casa que se deja, el campo queda como si no se hubiera escrito. */
+      delete a.cliente;guardar();
+    };
   }
   function pintarOtros(){
     var a=datos.actual,caja=$('otros');
@@ -216,13 +276,13 @@ var APP_NAME=document.title,APP_VERSION='2.0';
   $('archivoPdf').onchange=function(){
     var f=this.files[0],l;this.value='';if(!f)return;
     l=leyendo($('subir'),'Leyendo…');
-    Boleta.leer(f).then(function(b){b.original=originalDe(f,'application/pdf');revisar(b)},function(e){avisar(e.aviso)}).then(l.listo);
+    Boleta.leer(f).then(function(b){b.original=originalDe(f,'application/pdf');comprobarBoleta(b)},function(e){avisar(e.aviso)}).then(l.listo);
   };
   $('archivoCamara').onchange=$('archivoImagen').onchange=function(){
     var f=this.files[0],l;this.value='';if(!f)return;
     $('dlgFoto').close();l=leyendo($('foto'),'Preparando…');
     Foto.leer(f,function(p){l.decir(p==null?'Preparando…':'Leyendo '+p+'%')})
-      .then(function(b){b.original=originalDe(f);revisar(b)},function(e){avisar(e.aviso)}).then(l.listo);
+      .then(function(b){b.original=originalDe(f);comprobarBoleta(b)},function(e){avisar(e.aviso)}).then(l.listo);
   };
   /* Revisión paso a paso. Lo leído no pasa a la app hasta confirmar todos los datos y que el detalle cuadre. */
   var DESC=' (descuenta)';
@@ -404,6 +464,7 @@ var APP_NAME=document.title,APP_VERSION='2.0';
     var a=datos.actual;
     if(leida.mes&&!datos.pausa)a.mes=leida.mes;
     ['kwh','elec','total','cargos','otros','periodo','medidor'].forEach(function(k){a[k]=leida[k]});
+    if(leida.cliente){a.cliente=leida.cliente;if(!simulando&&!datos.cliente)datos.cliente=leida.cliente}
     guardar();guardarBoleta(leida.original);pintarMes();$('dlgBoleta').close();avisar('Boleta lista. Ahora ingresa las lecturas.');
     $('dibMes').scrollIntoView({block:'start'});scrollBy(0,-60);
   }
@@ -643,6 +704,7 @@ var APP_NAME=document.title,APP_VERSION='2.0';
     datos.historial=datos.historial.filter(function(h){return h.mes!==a.mes});
     datos.historial.push(a);
     datos.historial.sort(function(x,y){return x.mes<y.mes?1:-1});
+    delete datos.clienteNuevo;
     datos.actual={mes:mesSiguiente(a.mes),kwh:null,elec:null,total:null,cargos:{},otros:[],principal:!!a.principal,casaRem:a.casaRem,sinPrincipal:a.sinPrincipal,medidor:a.medidor&&a.medidor.n?{n:a.medidor.n}:null,
       medidores:a.medidores.map(function(m){return {id:m.id,nombre:m.nombre,anterior:m.actual,actual:null}})};
     if(!guardar()){datos.historial=antes;datos.actual=a;ir('resultado');return}
@@ -696,21 +758,22 @@ var APP_NAME=document.title,APP_VERSION='2.0';
   }
   document.querySelectorAll('[data-pri]').forEach(function(b){b.onclick=function(){marcarPrincipal(b.dataset.pri)}});
   function pedirHogar(){
-    $('hogarTitulo').textContent=primera?'Te damos la bienvenida a '+APP_NAME:'Agregar casa';
-    $('hogarNota').textContent=primera?'Cuéntame de tu casa para dejar todo listo. Te lo pregunto una sola vez.':'Tendrá su propia boleta, lecturas e historial.';
+    $('hogarTitulo').textContent=primera?'Te damos la bienvenida a '+APP_NAME:pendiente?'Crear casa nueva':'Agregar casa';
+    $('hogarNota').textContent=pendiente?(pendiente.cliente?'Para la boleta del cliente '+pendiente.cliente+'. ':'')+'Al terminar, sigues con la misma boleta.':primera?'Cuéntame de tu casa para dejar todo listo. Te lo pregunto una sola vez.':'Tendrá su propia boleta, lecturas e historial.';
     $('hogarNombre').value=primera?'Mi hogar':'';$('hogarNombre').placeholder='Ej.: Casa de la playa';$('hogarMas').value='';
-    $('crearHogar').textContent=primera?'Empezar':'Agregar casa';$('cancelarHogar').hidden=primera;$('traerCopia').hidden=!primera;
+    $('crearHogar').textContent=primera?'Empezar':pendiente?'Crear y seguir con la boleta':'Agregar casa';$('cancelarHogar').hidden=primera;$('traerCopia').hidden=!primera;
     marcarCantidad(2);marcarPrincipal('');$('dlgHogar').showModal();
   }
   $('dlgHogar').addEventListener('cancel',function(e){if(primera)e.preventDefault()});
-  $('dlgHogar').addEventListener('close',function(){if(primera)pedirHogar()});
+  $('dlgHogar').addEventListener('close',function(){if(primera)pedirHogar();else if(pendiente){var x=pendiente;pendiente=null;x.cancelar()}});
   $('cancelarHogar').onclick=function(){$('dlgHogar').close()};
   $('crearHogar').onclick=function(){
     var n=cantidad==='mas'?Calc.leerPesos($('hogarMas').value):+cantidad;
     if(!n||n>MAX){$('hogarError').textContent='Escribe cuántos remarcadores son, de 1 a '+MAX+'.';$('hogarMas').focus();return}
     var h=hogar($('hogarNombre').value.trim()||(primera?'Mi hogar':'Casa '+(todo.hogares.length+1)),n,conPrincipal);
     if(primera)todo.hogares=[h];else todo.hogares.push(h);
-    primera=false;$('dlgHogar').close();usarHogar(h);ir('mes');
+    var sigue=pendiente;pendiente=null;if(sigue&&sigue.cliente)h.cliente=sigue.cliente;
+    primera=false;$('dlgHogar').close();usarHogar(h);ir('mes');if(sigue)sigue.seguir();
   };
   function cantidadTexto(a){var n=a.medidores.length;return (n===1?'1 remarcador':n+' remarcadores')+(a.principal?' y casa principal':'')}
   /* ---------- Pantalla de casas ---------- */
@@ -857,6 +920,7 @@ var APP_NAME=document.title,APP_VERSION='2.0';
     }
     v.innerHTML='<h2>'+ic('ajustes')+'Ajustes</h2><div class="tarjeta"><h3>'+ic('casa')+'Esta casa</h3>'+
       '<label class="campo"><span>Nombre</span><input id="nomHogar" maxlength="30" autocomplete="off"></label>'+
+      (simulando?'':'<label class="campo"><span>N° de cliente</span><small>Está en la boleta. Te aviso si cargas la de otra casa.</small><input id="cliHogar" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Sin número todavía"></label><p class="estado mal" id="cliError" role="alert"></p>')+
       '<p class="pregunta">Remarcadores</p><div id="listaMed">'+a.medidores.map(function(m,i){
         return '<div class="cab">'+ic('medidor')+'<input maxlength="30" autocomplete="off" aria-label="Nombre del remarcador '+(i+1)+'">'+
           (a.medidores.length>1?'<button class="quitar">'+ic('quitar')+'Quitar</button>':'')+'</div>'}).join('')+'</div>'+
@@ -874,6 +938,16 @@ var APP_NAME=document.title,APP_VERSION='2.0';
     var nh=$('nomHogar');nh.value=datos.nombre;
     nh.oninput=function(){datos.nombre=nh.value.trim()||'Mi hogar';guardar();pintarHogarActual()};
     nh.onblur=function(){nh.value=datos.nombre};
+    var nc=$('cliHogar');
+    if(nc){
+      nc.value=datos.cliente||'';
+      nc.onchange=function(){
+        var c=digitos(nc.value),o=c&&todo.hogares.find(function(h){return h!==datos&&igualNum(h.cliente,c)});
+        $('cliError').textContent=o?'Ese número ya es de '+o.nombre+'.':'';
+        if(!o){if(c)datos.cliente=c;else delete datos.cliente;delete datos.clienteNuevo;guardar()}
+        nc.value=datos.cliente||'';
+      };
+    }
     v.querySelectorAll('#listaMed .cab').forEach(function(c,i){
       var m=a.medidores[i],n=c.querySelector('input'),q=c.querySelector('.quitar');
       n.value=m.nombre;
