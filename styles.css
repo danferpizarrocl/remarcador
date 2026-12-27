@@ -215,6 +215,11 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .btn.borrar{background:transparent;color:var(--mal);border-color:var(--mal)}
 .fila{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:60px}
 .fila b{font-size:19px;font-variant-numeric:tabular-nums}
+.fila:has(.gasto){flex-wrap:wrap;row-gap:10px}
+.gasto{flex:0 0 100%;min-width:0;max-width:100%;display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
+.gasto strong{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gasto .capsula{flex:none;padding:2px 10px;border-radius:99px;background:#C4190C;color:#fff;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:370px){.gasto{gap:5px;font-size:14px}.gasto .capsula{padding:2px 7px}}
 ul.falta{margin:6px 0 0;padding-left:20px}
 nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;min-width:0;padding:1px 2px;max-width:150px;min-height:58px;border:0;border-radius:11px;background:none;color:var(--muted);font:600 14px system-ui,Roboto,sans-serif;cursor:pointer}

@@ -14,7 +14,7 @@
     var x=c.getContext('2d');
     x.fillStyle='#fff';x.fillRect(0,0,W,alto);
     x.fillStyle='#FFC83D';x.fillRect(0,0,W,190);
-    texto(x,titulo,M,88,56,800,AZUL,W-2*M-140);
+    nombre(x,titulo,88,56,800,W-2*M-140);
     texto(x,mes,M,148,38,500,AZUL);
     if(icono.naturalWidth)x.drawImage(icono,W-204,5,180,180);
     texto(x,nombreApp,W/2,alto-34,28,500,GRIS,0,'center');
@@ -27,6 +27,11 @@
       t=t.trim()+'…';
     }
     x.fillText(t,px,py);
+  }
+  /* Los nombres siempre van completos: si no caben, se achica la letra. */
+  function nombre(x,t,py,tam,peso,max){
+    x.font=peso+' '+tam+'px '+F;
+    texto(x,t,M,py,Math.floor(Math.min(tam,tam*max/x.measureText(t).width)),peso,AZUL);
   }
   function fila(x,y,izq,der,tam,fuerte){
     texto(x,izq,M,y,tam,fuerte?700:400,fuerte?AZUL:GRIS,620);
@@ -61,7 +66,7 @@
     y=490+dp+dy;
     r.medidores.forEach(function(o){
       linea(x,y);
-      texto(x,o.nombre,M,y+72,44,700,AZUL,600);
+      nombre(x,o.nombre,y+72,44,700,600);
       monto(x,P(o.total),y+76,54,o===top);
       texto(x,(o.principal?'Resto de la boleta  =  ':'Lectura '+K(o.anterior)+' → '+K(o.actual)+'  =  ')+K(o.consumo)+' kWh'+(o.extra?'  +  '+K(o.extra)+' repartidos':''),M,y+126,32,400,GRIS,W-2*M);
       texto(x,'Consumo '+P(o.pagoKwh)+'  +  servicios comunes '+P(o.comunes),M,y+174,32,400,GRIS,W-2*M);

@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='1.9';
+var APP_NAME=document.title,APP_VERSION='2.0';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -666,7 +666,8 @@ var APP_NAME=document.title,APP_VERSION='1.9';
       return;
     }
     v.innerHTML='<h2>'+ic('historial')+'Historial</h2>'+(datos.historial.length?'<div class="meses">'+datos.historial.map(function(x){
-      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b></button>'}).join('')+'</div>'
+      var top=Imagen.mayor(Calc.calcular(x,true));
+      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b>'+(top?'<span class="gasto">Gastó más: <strong>'+esc(top.nombre)+'</strong><i class="capsula">'+P(top.total)+'</i></span>':'')+'</button>'}).join('')+'</div>'
       :'<p class="nota">Aquí aparecerán los meses que guardes desde Resultado.</p>');
     v.querySelectorAll('[data-mes]').forEach(function(b){b.onclick=function(){abierto=b.dataset.mes;ir('historial')}});
   }
