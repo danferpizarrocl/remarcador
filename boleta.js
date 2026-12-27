@@ -34,6 +34,27 @@
     while(t.length>2&&/^\d$/.test(t[t.length-1])&&n(t[t.length-2]))t.pop();
     return t;
   }
+  /* Dónde está cada texto de una línea; en una foto se descartan las marcas sueltas de los bordes. */
+  function cajasDe(it,ocr){
+    it=it.slice().sort(function(a,b){return a.x-b.x});
+    if(ocr){
+      var i=it.findIndex(function(t){return (t.str.match(/[a-záéíóúñ]/gi)||[]).length>3});
+      if(i>0)it=it.slice(i);
+      while(it.length>1&&(!/\d/.test(it[it.length-1].str)||(it.length>2&&/^\W*\d\W*$/.test(it[it.length-1].str)&&/\d/.test(it[it.length-2].str)))&&it.slice(1,-1).some(function(t){return /\d/.test(t.str)}))it.pop();
+    }
+    return it.map(function(t){return t.caja}).filter(Boolean);
+  }
+  /* Busca un texto que puede venir en varios trozos de la misma línea. */
+  function ubicar(paginas,re,tol){
+    var r=null;
+    paginas.some(function(p,n){return p.some(function(a){
+      if(!a.caja)return false;
+      var l=p.filter(function(i){return i.str.trim()&&i.x>=a.x&&Math.abs(i.y-a.y)<=tol}).sort(function(x,y){return x.x-y.x}),t='';
+      for(var k=0;k<l.length;k++){t=(t+' '+plano(l[k].str)).trim();if(re.test(t)){r={p:n,l:[l.slice(0,k+1).map(function(i){return i.caja}).filter(Boolean)]};return true}}
+      return false;
+    })});
+    return r;
+  }
   /* Une en líneas los textos que están a la misma altura, de arriba hacia abajo. */
   function lineas(items,tol,ocr){
     var ls=[];
@@ -41,10 +62,12 @@
       var u=ls[ls.length-1];
       if(u&&Math.abs(u.y-i.y)<=(tol||3))u.it.push(i);else ls.push({y:i.y,it:[i]});
     });
-    return ls.map(function(l){
+    var cajas=ls.map(function(l){return cajasDe(l.it,ocr)});
+    ls=ls.map(function(l){
       var t=l.it.sort(function(a,b){return a.x-b.x}).map(function(i){return i.str.trim()});
       return (ocr?sinRuido(t).join(' $ '):t.join(' ')).replace(/\s+/g,' ');
     });
+    ls.cajas=cajas;return ls;
   }
 
   /* En una foto: "- 5,204" o "5. 204" → "- 5.204"; quita marcas sueltas alrededor del número. */
@@ -55,45 +78,52 @@
     return (m[1]?'$ ':'')+(m[2]?'- ':'')+d;
   }
 
-  /* paginas = [[{str,x,y}]] → {mes,kwh,elec,total,cargos,otros} ; lo que no aparece queda en null */
+  /* paginas = [[{str,x,y,caja}]] → {mes,periodo,kwh,elec,total,cargos,otros,donde} ; donde[dato] = {p:página, l:[cajas de cada línea]} ; lo que no aparece queda en null */
   function interpretar(paginas,op){
     var ocr=op&&op.ocr,tol=ocr?op.tol:3,norm=ocr?function(s){return corregir(plano(s))}:plano;
-    var b={mes:null,kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(function(p){return lineas(p,tol)});
+    var b={mes:null,periodo:null,donde:{},kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(function(p){return lineas(p,tol)});
     var texto=plano(todo.map(function(l){return l.join('\n')}).join('\n').replace(/\n/g,' '));
     var pag=paginas.find(function(p){return p.some(function(i){return /^detalle de mi cuenta/.test(norm(i.str))})})||(ocr?paginas[0]:null);
     if(!pag)return null;
     var ini=pag.find(function(i){return /^detalle de mi cuenta/.test(norm(i.str))})||{x:0,y:Infinity};
     var der=pag.find(function(i){return /^mi consumo en el mes/.test(norm(i.str))}),tope=der&&der.x>ini.x?der.x:Infinity;
-    var ls=lineas(pag.filter(function(i){return i.y<ini.y-tol&&i.x<tope-2}),tol,ocr);
+    var ls=lineas(pag.filter(function(i){return i.y<ini.y-tol&&i.x<tope-2}),tol,ocr),np=paginas.indexOf(pag);
 
-    function sumar(id,n){b.cargos[id]=(b.cargos[id]||0)+n}
+    function marca(k,i){if(ls.cajas[i].length){b.donde[k]=b.donde[k]||{p:np,l:[]};b.donde[k].l.push(ls.cajas[i])}}
+    function otro(s,i){b.otros.push(s);marca('otro'+(b.otros.length-1),i)}
+    function sumar(id,n,i){b.cargos[id]=(b.cargos[id]||0)+n;marca(id,i)}
     var resumen=false;
-    ls.some(function(l){
+    ls.some(function(l,i){
       var t=norm(l),s=separar(l);
-      if(/^total a pagar/.test(t)){if(s)b.total=s.resta?null:s.monto;return true}
+      if(/^total a pagar/.test(t)){if(s&&!s.resta){b.total=s.monto;marca('total',i)}return true}
       /* Desde "Total exento" vienen subtotales que repiten lo anterior; solo el saldo anterior es un cobro aparte. */
       if(/^(total |\d+% iva|otros \$)/.test(t))resumen=true;
       if(!s)return false;
       if(ocr)s.nombre=s.nombre.replace(/(\s+\S{1,2})+$/,'').replace(/n[*"'º](?=\d)/,'n°');
       var n=norm(s.nombre);
       if(/^(subsidio|descuento|abono|rebaja)/.test(n))s.resta=true;
-      if(resumen){if(/^saldo anterior/.test(n)&&s.monto)b.otros.push(s);return false}
+      if(resumen){if(/^saldo anterior/.test(n)&&s.monto)otro(s,i);return false}
       if(/^electricidad consumida/.test(n)&&!s.resta&&b.elec==null){
         var k=n.match(/\(([\d.,]+) ?kwh\)/);
-        b.elec=s.monto;if(k)b.kwh=root.Calc.leerKwh(k[1]);
+        b.elec=s.monto;marca('elec',i);if(k){b.kwh=root.Calc.leerKwh(k[1]);marca('kwh',i)}
       }
-      else if(!s.resta&&/^administracion del servicio/.test(n))sumar('admin',s.monto);
-      else if(!s.resta&&/^transporte de (la )?electricidad/.test(n))sumar('transporte',s.monto);
-      else if(!s.resta&&/^arriendo de(l)? medidor/.test(n))sumar('arriendo',s.monto);
-      else if(/facilitar el pago/.test(n))sumar(s.resta?'sencilloMenos':'sencilloMas',s.monto);
-      else if(!s.resta&&/^interes(es)?\b/.test(n))sumar('interes',s.monto);
-      else if(s.nombre&&s.monto)b.otros.push(s);
+      else if(!s.resta&&/^administracion del servicio/.test(n))sumar('admin',s.monto,i);
+      else if(!s.resta&&/^transporte de (la )?electricidad/.test(n))sumar('transporte',s.monto,i);
+      else if(!s.resta&&/^arriendo de(l)? medidor/.test(n))sumar('arriendo',s.monto,i);
+      else if(/facilitar el pago/.test(n))sumar(s.resta?'sencilloMenos':'sencilloMas',s.monto,i);
+      else if(!s.resta&&/^interes(es)?\b/.test(n))sumar('interes',s.monto,i);
+      else if(s.nombre&&s.monto)otro(s,i);
       return false;
     });
     var m=texto.match(/consumo total del mes = ([\d.,]+) ?kwh/);
-    if(b.kwh==null&&m)b.kwh=root.Calc.leerKwh(m[1]);
-    m=texto.match(/periodo de lectura: ?\d\d\/\d\d\/\d{4} ?- ?\d\d\/(\d\d)\/(\d{4})/);
-    if(m)b.mes=m[2]+'-'+m[1];
+    if(b.kwh==null&&m){b.kwh=root.Calc.leerKwh(m[1]);m=ubicar(paginas,/^consumo total del mes = [\d.,]+ ?kwh/,tol);if(m)b.donde.kwh=m}
+    m=texto.match(/periodo de lectura: ?(\d\d)\/(\d\d)\/(\d{4}) ?- ?(\d\d)\/(\d\d)\/(\d{4})/);
+    if(m){
+      b.mes=m[6]+'-'+m[5];
+      var de=m[3]+'-'+m[2]+'-'+m[1],a=b.mes+'-'+m[4];
+      if(de<a&&!isNaN(Date.parse(de))&&!isNaN(Date.parse(a)))b.periodo={desde:de,hasta:a};
+      m=ubicar(paginas,/^periodo de lectura: ?[\d/]{10} ?- ?[\d/]{10}/,tol);if(m)b.donde.mes=m;
+    }
 
     /* Un cargo que no aparece vale 0 solo si con eso todo cuadra; si no, queda sin llenar para que lo revisen. */
     var suma=root.Calc.sumarDetalle(b);
@@ -102,21 +132,37 @@
     return b;
   }
 
+  /* Dibuja las páginas donde están los datos, para compararlos. Si no se puede, la revisión sigue sin imagen. */
+  function pintar(b,hojas){
+    var usa=[];Object.keys(b.donde).forEach(function(k){if(usa.indexOf(b.donde[k].p)<0)usa.push(b.donde[k].p)});
+    return Promise.all(usa.map(function(n){
+      var h=hojas.find(function(x){return x.n===n}),c=document.createElement('canvas');
+      c.width=Math.round(h.v.width);c.height=Math.round(h.v.height);
+      return h.p.render({canvasContext:c.getContext('2d'),viewport:h.v}).promise.then(function(){return c});
+    })).then(function(cs){
+      b.vistas=cs;Object.keys(b.donde).forEach(function(k){b.donde[k].p=usa.indexOf(b.donde[k].p)});return b;
+    },function(){b.vistas=[];b.donde={};return b});
+  }
+
   function leer(archivo){
-    var tarea;
+    var tarea,hojas=[];
     return Promise.all([import('./vendor/pdf.js'),archivo.arrayBuffer()]).then(function(r){
       r[0].GlobalWorkerOptions.workerSrc=new URL('vendor/pdf.worker.js',document.baseURI).href;
       tarea=r[0].getDocument({data:new Uint8Array(r[1]),isEvalSupported:false,verbosity:0});
       return tarea.promise;
     }).then(function(d){
       var n=[];for(var i=1;i<=Math.min(d.numPages,6);i++)n.push(i);
-      return Promise.all(n.map(function(i){return d.getPage(i).then(function(p){return p.getTextContent()}).then(function(c){
-        return c.items.map(function(t){return {str:t.str||'',x:t.transform?t.transform[4]:0,y:t.transform?t.transform[5]:0}})})}));
+      return Promise.all(n.map(function(i){return d.getPage(i).then(function(p){return p.getTextContent().then(function(c){
+        var v=p.getViewport({scale:1});v=p.getViewport({scale:2400/Math.max(v.width,v.height)});hojas.push({n:i-1,p:p,v:v});
+        return c.items.map(function(t){
+          var m=t.transform||[0,0,0,0,0,0],h=t.height||Math.abs(m[3])||8,r=v.convertToViewportRectangle([m[4],m[5]-h*.22,m[4]+(t.width||0),m[5]+h*.8]);
+          return {str:t.str||'',x:m[4],y:m[5],caja:{x0:Math.min(r[0],r[2]),y0:Math.min(r[1],r[3]),x1:Math.max(r[0],r[2]),y1:Math.max(r[1],r[3])}};
+        })})})}));
     }).then(function(ps){
       if(!ps.some(function(p){return p.some(function(i){return i.str.trim()})}))throw {aviso:'Este PDF es una imagen y no trae texto. Llena los datos a mano.'};
       var b=interpretar(ps);
       if(!b||(b.elec==null&&b.total==null))throw {aviso:'No reconozco esta boleta. Por ahora leo las de CGE; llena los datos a mano.'};
-      return b;
+      return pintar(b,hojas);
     }).catch(function(e){
       if(e&&e.aviso)throw e;
       throw {aviso:e&&e.name==='PasswordException'?'El PDF tiene clave. Ábrelo sin clave o llena los datos a mano.'

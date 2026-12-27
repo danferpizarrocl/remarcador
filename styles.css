@@ -1,15 +1,15 @@
 :root{
   --marca:#FFC83D; --marca-fg:#12263F;
   --bg:#F6F4EC; --surface:#FFFFFF; --fg:#12263F; --muted:#56657A; --line:#D9D6CA;
-  --ok:#0B6B4F; --mal:#B3261E; color-scheme:light;
+  --toca:#FFF3CF; --ok:#0B6B4F; --mal:#B3261E; color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-tema=claro]){
   --bg:#0D1724; --surface:#162334; --fg:#EAF0F7; --muted:#9FB0C4; --line:#2B3B50;
-  --ok:#5FD3A8; --mal:#FF9C92; color-scheme:dark;
+  --toca:#4A4022; --ok:#5FD3A8; --mal:#FF9C92; color-scheme:dark;
 }}
 :root[data-tema=oscuro]{
   --bg:#0D1724; --surface:#162334; --fg:#EAF0F7; --muted:#9FB0C4; --line:#2B3B50;
-  --ok:#5FD3A8; --mal:#FF9C92; color-scheme:dark;
+  --toca:#4A4022; --ok:#5FD3A8; --mal:#FF9C92; color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -92,11 +92,51 @@ input:disabled{opacity:.8;border-style:dashed}
 .hogar .ic:last-child:not(:first-child){margin-left:auto}
 .otro .quitar{display:block;margin:4px auto -8px}
 dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
-.rev{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
-.rev span{color:var(--muted);overflow-wrap:anywhere;min-width:0}
-.rev em{display:block;font-style:normal;font-size:14px;color:var(--mal)}
-.rev input{width:150px;flex:none;min-height:46px;margin:0;text-align:right;font-weight:600;font-size:17px}
-.rev input[type=month]{width:190px}
+.prog{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px}
+.prog b{white-space:nowrap}
+.prog span{color:var(--muted);text-align:right;overflow-wrap:anywhere;min-width:0}
+.barra{height:7px;background:var(--line);border-radius:4px;margin-bottom:14px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--marca)}
+#visor{margin:0 -16px 16px;border-block:1px solid var(--line)}
+#visor canvas{display:block;width:100%;height:clamp(180px,36dvh,320px)}
+.preg{margin:0;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
+.valor{font-size:38px;font-weight:800;line-height:1.2;margin:2px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.valor small{display:block;font-size:17px;font-weight:600;color:var(--muted)}
+.mini{display:block;position:relative;width:min(100%,260px);margin:0 auto;padding:0;border:1px solid var(--muted);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}
+.mini canvas{display:block;width:100%;height:210px}
+.mini span{position:absolute;inset:auto 0 0;background:#12263FE6;color:#fff;font:600 14px system-ui,Roboto,sans-serif;padding:9px}
+.par.pie{margin-top:12px}
+.tic{width:88px;height:88px;border-radius:50%;background:#0B6B4F;margin:14px auto;display:grid;place-items:center}
+.tic svg{width:54px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.valores{margin:12px 0 0}
+.valores button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:400 16px system-ui,Roboto,sans-serif;text-align:left;cursor:pointer}
+.valores b{white-space:nowrap}
+#dlgCompleta{width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;overflow:hidden}
+#dlgCompleta[open]{display:flex;flex-direction:column}
+.barraVer{display:flex;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+.barraVer button{min-width:52px;min-height:48px;padding:0 14px;border:1px solid var(--muted);border-radius:12px;background:none;color:var(--fg);font:600 16px system-ui,Roboto,sans-serif;cursor:pointer}
+.barraVer button:last-child{margin-left:auto}
+.barraVer .ic{margin:0}
+#hojas{flex:1;overflow:auto;background:#C9CED5}
+#hojas canvas{display:block;height:auto;margin-bottom:10px}
+.instalacion{display:block;width:100%;height:auto;max-width:420px;margin:0 auto}
+.instalacion .cable{stroke:var(--fg);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.instalacion .casa{stroke:var(--fg);fill:var(--surface);stroke-linejoin:round}
+.instalacion .toca{fill:var(--toca)}
+.instalacion .espera{stroke:var(--muted);stroke-dasharray:5 4}
+.instalacion .puerta{fill:var(--fg)}
+.instalacion .central{fill:#12263F;stroke:var(--fg);stroke-width:1.6}
+.instalacion text{font-family:system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.instalacion .fuerte{fill:var(--fg)} .instalacion .suave{fill:var(--muted)}
+.instalacion [data-med]{cursor:pointer}
+.instalacion [data-med]:focus-visible{outline:3px solid var(--marca)}
+#dibMes{padding:14px 6px}
+[data-dibujo]{margin:0 -8px 10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.hogar .instalacion{width:auto;height:auto;flex:0 1 132px;min-width:0;margin:0}
+.hogar small{display:block;color:var(--muted);font-weight:400;font-size:14px;line-height:1.35}
+.hogar b{font-weight:700}
+.fila small{display:block;color:var(--muted);font-size:14px}
+#v-ajustes h3+.interruptor{margin-top:0;padding-top:0;border-top:0}
 .op{display:flex;gap:12px;align-items:center;min-height:56px;border:1px solid var(--muted);border-radius:12px;padding:8px 14px;margin-top:10px;cursor:pointer;overflow-wrap:anywhere}
 .op input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--fg)}
 .op small{display:block;color:var(--muted);font-size:14px}

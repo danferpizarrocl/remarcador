@@ -93,6 +93,7 @@
     </div>
 
     <h2><svg class="ic" aria-hidden="true"><use href="#i-medidor"/></svg>Remarcadores</h2>
+    <div class="tarjeta" id="dibMes"></div>
     <div id="medidores"></div>
     <button class="btn" id="verResultado"><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg>Ver resultado</button>
   </section>
@@ -113,14 +114,10 @@
   <button class="btn" id="compartir"><svg class="ic" aria-hidden="true"><use href="#i-compartir"/></svg>Compartir</button>
   <button class="btn sec" id="cerrarImagen">Volver</button>
 </dialog>
-<dialog id="dlgBoleta" aria-labelledby="revTitulo">
-  <h2 id="revTitulo">Revisa tu boleta</h2>
-  <p class="nota" id="revNota"></p>
-  <div id="revision"></div>
-  <p class="estado" id="revEstado" role="status"></p>
-  <p class="nota" id="revReemplaza">Reemplazará los datos de boleta que ya escribiste. Las lecturas no cambian.</p>
-  <button class="btn" id="usarBoleta">Usar estos datos</button>
-  <button class="btn sec" id="cancelarBoleta">Cancelar</button>
+<dialog id="dlgBoleta" aria-label="Revisar la boleta"><div id="revCuerpo"></div></dialog>
+<dialog id="dlgCompleta" aria-label="Boleta completa">
+  <div class="barraVer"><button type="button" id="verMenos" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-menos"/></svg></button><button type="button" id="verMas" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button><button type="button" id="cerrarCompleta">Volver</button></div>
+  <div id="hojas" tabindex="0"></div>
 </dialog>
 <dialog id="dlgHogar" aria-labelledby="hogarTitulo">
   <h2 id="hogarTitulo"></h2>
@@ -165,6 +162,8 @@
 <script src="boleta.js"></script>
 <script src="foto.js"></script>
 <script src="imagen.js"></script>
+<script src="visor.js"></script>
+<script src="instalacion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

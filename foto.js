@@ -1,6 +1,6 @@
 /* Lee la boleta desde una foto (OCR). Todo ocurre en el celular: la foto no se envía ni se guarda. */
 (function(root){
-  var ANCHO=2600,lector=null,avance=null;
+  var ANCHO=2600,ANCHO_VISTA=2000,lector=null,avance=null;
 
   function cargarScript(){
     if(root.Tesseract)return Promise.resolve();
@@ -52,9 +52,9 @@
     c.escala=e;return c;
   }
   /* Endereza la foto por franjas verticales y se acerca a la zona del detalle. */
-  function enderezar(img,e,g,z){
-    var esc=ANCHO/z.w,c=document.createElement('canvas'),paso=4;
-    c.width=ANCHO;c.height=Math.round(Math.min(z.h*esc,ANCHO*1.6));
+  function enderezar(img,e,g,z,ancho){
+    var A=ancho||ANCHO,esc=A/z.w,c=document.createElement('canvas'),paso=4;
+    c.width=A;c.height=Math.round(Math.min(z.h*esc,A*(ancho?2.2:1.6)));
     var alto=c.height/esc,x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';
     for(var i=0;i<c.width;i+=paso){
       var sx=z.x+i/esc,f=1+g.k*sx;
@@ -79,14 +79,24 @@
     var det=s*syy-sy*sy,k=pts.length>5&&det>0?(s*sym-sy*sm)/det:0,m0=s?(sm-k*sy)/s:0,out=[];
     ls.forEach(function(l){
       var u=null;
+      /* rec = dónde queda la palabra en la foto enderezada */
+      function sumarCaja(b){
+        var y=(b.y0+b.y1)/2,h=(b.y1-b.y0)/2,r=(y-m0*b.x0)/(1+k*b.x0);
+        [['caja',b.y0,b.y1],['rec',r-h,r+h]].forEach(function(q){
+          var c=u[q[0]];
+          u[q[0]]=c?{x0:c.x0,y0:Math.min(c.y0,q[1]),x1:b.x1,y1:Math.max(c.y1,q[2])}:{x0:b.x0,y0:q[1],x1:b.x1,y1:q[2]};
+        });
+      }
       l.words.forEach(function(w){
         var b=w.bbox,y=(b.y0+b.y1)/2;
         if(!w.text.trim())return;
         if(u&&b.x0-u.fin<alto*1.3){u.str+=' '+w.text;u.fin=b.x1}
         else{if(u)out.push(u);u={str:w.text,x:b.x0,y:-(y-(m0+k*y)*b.x0),fin:b.x1}}
+        sumarCaja(b);
       });
       if(u)out.push(u);
     });
+    out.forEach(function(o){o.caja.rec=o.rec});
     return {items:out,tol:alto*.6,alto:alto,k:k,m0:m0};
   }
 
@@ -107,11 +117,24 @@
   }
 
   function leer(archivo,progreso){
-    var img,w,base,t,b;
+    var img,w,base,t,b,g,z,segunda=false;
     function pasada(c){
       return w.recognize(limpiar(c),{},{blocks:true,text:false}).then(function(r){
         t=trozos(r.data.blocks);return Boleta.interpretar([t.items],{ocr:true,tol:t.tol});
       });
+    }
+    /* La foto tal como es (sin limpiar), pero derecha, para compararla con lo leído. */
+    function vistas(){
+      try{
+        var toda={x:0,y:0,w:base.width,h:base.height},f=ANCHO_VISTA/base.width;
+        Object.keys(b.donde).forEach(function(k){
+          var d=b.donde[k];
+          d.l=d.l.map(function(l){return l.map(function(c){return d.p?c:{x0:c.rec.x0*f,y0:c.rec.y0*f,x1:c.rec.x1*f,y1:c.rec.y1*f}})});
+        });
+        b.vistas=[enderezar(img,base.escala,g,toda,ANCHO_VISTA)];
+        if(segunda)b.vistas.push(enderezar(img,base.escala,g,z));
+      }catch(e){b.vistas=[];b.donde={}}
+      return b;
     }
     progreso(null);
     return abrir(archivo).then(function(i){
@@ -122,18 +145,20 @@
       return pasada(base);
     }).then(function(uno){
       b=uno;
-      var z=t.items.length>5&&!cuadra(b)&&Boleta.zona(t.items,t.alto,base.width,base.height);
+      g=t;z=t.items.length>5&&!cuadra(b)&&Boleta.zona(t.items,t.alto,base.width,base.height);
       if(!z)return;
       avance=function(p){progreso(50+Math.round(p/2))};
       return pasada(enderezar(img,base.escala,t,z)).then(function(dos){
         if(puntos(dos)<puntos(b))return;
-        if(b&&dos&&!dos.mes)dos.mes=b.mes;
-        if(b&&dos&&dos.kwh==null)dos.kwh=b.kwh;
+        segunda=true;
+        if(dos)Object.keys(dos.donde).forEach(function(k){dos.donde[k].p=1});
+        if(b&&dos&&!dos.mes){dos.mes=b.mes;dos.periodo=b.periodo;if(b.donde.mes)dos.donde.mes=b.donde.mes}
+        if(b&&dos&&dos.kwh==null){dos.kwh=b.kwh;if(b.donde.kwh)dos.donde.kwh=b.donde.kwh}
         b=dos;
       });
     }).then(function(){
       if(!b||(b.elec==null&&b.total==null))throw {aviso:'No pude leer los montos. Acércate más al "Detalle de mi cuenta", con buena luz.'};
-      return b;
+      return vistas();
     }).catch(function(e){throw e&&e.aviso?e:{aviso:'No se pudo leer la foto. Inténtalo de nuevo o llena los datos a mano.'}})
       .finally(function(){avance=null});
   }
