@@ -90,6 +90,31 @@
     var c=Object.keys(veces).filter(function(t){return veces[t]>1&&barras.indexOf(t)>=0});
     return c.length===1?c[0]:null;
   }
+  /* A nombre de quién está la boleta y la dirección del suministro (o la de envío, si no aparece). */
+  function buscarTitular(paginas){
+    var r={nombre:'',direccion:'',comuna:''};
+    function valor(p,re){
+      var a=p.find(function(i){return re.test(plano(i.str))});if(!a)return null;
+      var t=a.str.trim().replace(/^[^:)]*[:)]\s*:?\s*/,''),v=a;
+      if(!t){
+        v=p.filter(function(i){return i!==a&&i.str.trim()&&i.x>a.x&&Math.abs(i.y-a.y)<=2}).sort(function(x,y){return x.x-y.x})[0];
+        if(!v||/:\s*$/.test(v.str))return null;
+        t=v.str.trim();
+      }
+      return {t:t,a:a,v:v};
+    }
+    paginas.forEach(function(p){
+      var n=!r.nombre&&valor(p,/^sr\.? ?\(a\)/);
+      if(n)r.nombre=n.t.replace(/[\s.,]+$/,'').slice(0,80);
+    });
+    [/^direccion (de |del )?suministro ?:/,/^direccion (de )?envio ?:/].forEach(function(re){paginas.forEach(function(p){
+      var d=!r.direccion&&valor(p,re);if(!d)return;
+      r.direccion=d.t.replace(/[\s.,]+$/,'').slice(0,120);
+      var c=p.filter(function(i){var b=d.a.y-i.y;return i.str.trim()&&b>4&&b<16&&(Math.abs(i.x-d.a.x)<=3||Math.abs(i.x-d.v.x)<=3)}).sort(function(x,y){return y.y-x.y})[0];
+      if(c&&c.str.indexOf(':')<0)r.comuna=c.str.trim().replace(/[\s.,]+$/,'').slice(0,60);
+    })});
+    return r.nombre||r.direccion?r:null;
+  }
   /* Une en líneas los textos que están a la misma altura, de arriba hacia abajo. */
   function lineas(items,tol,ocr){
     var ls=[];
@@ -161,6 +186,7 @@
     }
 
     b.cliente=buscarCliente(paginas,texto);
+    if(!ocr)b.titular=buscarTitular(paginas);
     if(b.cliente){
       var ci=null,pd=Object.keys(b.donde).map(function(k){return b.donde[k].p});
       paginas.forEach(function(p,n){p.forEach(function(i){

@@ -9,6 +9,25 @@
     p.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="900" height="'+alto+'" ').replace('>','><style>'+CLARO+'</style>'));
     return Promise.all([p.decode(),icono.decode().catch(function(){})]).then(function(){return {img:p,alto:alto}});
   }
+  /* Datos del cliente en la franja, entre el título y el ícono. Van completos: se achica la letra y, si no basta, sigue en otra línea. */
+  function cliente(x,ds){
+    var max=400,der=W-216,ls=[];
+    ds.forEach(function(t,i){
+      var peso=i||/^Cliente N/.test(t)?500:700,tam=30,ancho=function(s){x.font=peso+' '+tam+'px '+F;return x.measureText(s).width};
+      while(tam>22&&ancho(t)>max)tam--;
+      t.split(/\s+/).reduce(function(u,p,k,ps){
+        var s=u?u+' '+p:p;
+        if(u&&ancho(s)>max){ls.push({t:u,tam:tam,peso:peso});s=p}
+        if(k===ps.length-1)ls.push({t:s,tam:tam,peso:peso});
+        return s;
+      },'');
+    });
+    var alto=ls.reduce(function(s,l){return s+l.tam*1.3},0),k=Math.min(1,174/alto),y=95-alto*k/2;
+    ls.forEach(function(l){
+      var tam=l.tam*k;x.font=l.peso+' '+tam+'px '+F;tam*=Math.min(1,max/x.measureText(l.t).width);
+      y+=l.tam*k*1.3;texto(x,l.t,der,y-l.tam*k*.34,tam,l.peso,AZUL,0,'right');
+    });
+  }
   function lienzo(alto,nombreApp,titulo,mes){
     var c=document.createElement('canvas');c.width=W;c.height=alto;
     var x=c.getContext('2d');
@@ -53,9 +72,10 @@
   }
   function linea(x,y){x.fillStyle=LINEA;x.fillRect(M,y,W-2*M,2)}
 
-  function general(d,r,nombreApp,mes,periodo,plano){
+  function general(d,r,nombreApp,mes,periodo,plano,titular){
     var P=Calc.pesos,K=Calc.kwh,top=mayor(r),n=r.medidores.length,dp=plano.alto+50,dy=periodo?54:0,alto=dp+190+300+dy+n*216+250;
     var l=lienzo(alto,nombreApp,'Cuenta de luz',mes),x=l.x,y=258+dp;
+    if(titular&&titular.length)cliente(x,titular);
     x.drawImage(plano.img,90,216,900,plano.alto);linea(x,190+dp);
     fila(x,y,'Total de la boleta',P(d.total),40,true);
     if(periodo)fila(x,y+60,'Período',periodo,36);

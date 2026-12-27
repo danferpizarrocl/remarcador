@@ -12,6 +12,9 @@
   function txt(x,n){return typeof x==='string'?x.slice(0,n||60):''}
   function id(x){return typeof x==='string'&&x?x.slice(0,60):malo()}
   function cliente(x){return txt(x,12).replace(/\D/g,'')}
+  function titular(o,x){
+    if(x&&typeof x==='object'){var t={nombre:txt(x.nombre,80),direccion:txt(x.direccion,120),comuna:txt(x.comuna,60)};if(t.nombre||t.direccion)o.titular=t}
+  }
   function mes(m){
     if(!m||!MES.test(m.mes))malo();
     var o={mes:m.mes,kwh:num(m.kwh),elec:num(m.elec),total:num(m.total),cargos:{},otros:lista(m.otros||[]).map(function(x){return {nombre:txt(x&&x.nombre),monto:num(x&&x.monto),resta:!!(x&&x.resta)}}),
@@ -21,6 +24,7 @@
     var es=function(i){return o.medidores.some(function(x){return x.id===i})},p=m.periodo,d=m.medidor,r=m.reparto;
     if(p&&DIA.test(p.desde)&&DIA.test(p.hasta))o.periodo={desde:p.desde,hasta:p.hasta};
     if(cliente(m.cliente))o.cliente=cliente(m.cliente);
+    titular(o,m.titular);
     if(es(m.casaRem))o.casaRem=m.casaRem;
     if(m.sinPrincipal)o.sinPrincipal=true;
     if(d){o.medidor={n:txt(String(d.n||''),20)};['anterior','actual','cte'].forEach(function(k){if(num(d[k])!=null)o.medidor[k]=d[k]})}
@@ -31,6 +35,7 @@
     if(!h)malo();
     var vistos={},o={id:id(h.id),nombre:txt(h.nombre,30)||'Mi hogar',actual:mes(h.actual),historial:lista(h.historial).map(mes).filter(function(m){return vistos[m.mes]?false:vistos[m.mes]=true})};
     if(cliente(h.cliente))o.cliente=cliente(h.cliente);
+    titular(o,h.titular);
     ordenar(o);if(h.pausa)o.pausa=mes(h.pausa);
     return o;
   }
