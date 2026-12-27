@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='1.7';
+var APP_NAME=document.title,APP_VERSION='1.8';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -72,7 +72,7 @@ var APP_NAME=document.title,APP_VERSION='1.7';
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
   function ic(n){return '<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
   function dl(filas){return '<dl class="datos">'+filasHtml(filas)+'</dl>'}
-  function filasHtml(f){return f.map(function(x){return '<div'+(x[2]?' class="suma"':'')+'><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>'}).join('')}
+  function filasHtml(f){return f.map(function(x){return '<div'+(x[2]?' class="suma"':'')+'><dt>'+esc(x[0])+'</dt><dd'+(x[3]?' class="capsula"':'')+'>'+esc(x[1])+'</dd></div>'}).join('')}
   var tAviso;
   function avisar(t){var a=$('aviso');a.textContent=t;a.classList.add('ver');clearTimeout(tAviso);tAviso=setTimeout(function(){a.classList.remove('ver')},3200)}
   function confirmar(texto,si,fn){
@@ -447,7 +447,7 @@ var APP_NAME=document.title,APP_VERSION='1.7';
   /* La casa principal va primero; i sigue siendo su lugar en r.medidores. */
   function enOrden(r){return r.medidores.map(function(o,i){return {o:o,i:i}}).sort(function(x,y){return !!(y.o.principal||y.o.casa)-!!(x.o.principal||x.o.casa)||x.i-y.i})}
   function resultadoHtml(d,r,cierre){
-    var e=Imagen.estado(r);
+    var e=Imagen.estado(r),top=Imagen.mayor(r);
     return '<div class="tarjeta resumen"><div data-dibujo hidden></div><div>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],[d.principal?'Total repartido':'Total remarcadores',P(r.totalRemarcadores),1]]))+
       '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(r.sinRegistrar)+' kWh '+(!r.repartidoA?'repartidos en partes iguales':r.repartidoA.length===1?'asignados a '+r.repartidoA[0]:'repartidos en partes iguales entre '+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
@@ -456,16 +456,16 @@ var APP_NAME=document.title,APP_VERSION='1.7';
         var o=q.o;
         return '<div class="tarjeta"><h3>'+ic(o.principal||o.casa?'casa':'medidor')+esc(o.nombre)+(o.casa&&o.nombre!=='Casa principal'?' (casa principal)':'')+'</h3>'+dl((o.principal?[]:[['Lecturas',K(o.anterior)+' → '+K(o.actual)]]).concat([[o.principal?'Consumo (resto de la boleta)':'Consumo',K(o.consumo)+' kWh']],
           o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],
-          [['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1]]))+'</div>'}).join('')+'</div>';
+          [['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1,o===top]]))+'</div>'}).join('')+'</div>';
   }
   /* ---------- Compartir: primero cómo, después qué ---------- */
-  function nodosDe(r){return r.medidores.map(function(o){return {n:o.nombre,p:o.principal||o.casa,i2:o.casa,a:K(o.consumo+(o.extra||0))+' kWh',b:P(o.total)}})}
+  function nodosDe(r){var top=Imagen.mayor(r);return r.medidores.map(function(o){return {top:o===top,n:o.nombre,p:o.principal||o.casa,i2:o.casa,a:K(o.consumo+(o.extra||0))+' kWh',b:P(o.total)}})}
   function planoDe(d,r){return Instalacion.dibujar([K(d.kwh)+' kWh',P(d.total)],nodosDe(r))}
   function conectarCompartir(caja,d,r){caja.querySelector('[data-compartir]').onclick=function(){abrirCompartir(d,r)}}
   function abrirCompartir(d,r){
-    var fmt='png',boleta=null,turno=0,b=$('compartir'),texto='';
-    $('compOpciones').innerHTML=[{v:'todos',n:'Total',s:'Plano, boleta y división completa',m:d.total}].concat(enOrden(r).map(function(q){return {v:q.i,n:q.o.nombre,s:'Solo su detalle',m:q.o.total}})).map(function(o,i){
-      return '<label class="op"><input type="radio" name="que" value="'+o.v+'"'+(i?'':' checked')+'><span><strong>'+esc(o.n)+'</strong><small>'+o.s+'</small></span><b>'+P(o.m)+'</b></label>'}).join('');
+    var fmt='png',boleta=null,top=Imagen.mayor(r),turno=0,b=$('compartir'),texto='';
+    $('compOpciones').innerHTML=[{v:'todos',n:'Total',s:'Plano, boleta y división completa',m:d.total}].concat(enOrden(r).map(function(q){return {v:q.i,n:q.o.nombre,s:'Solo su detalle',m:q.o.total,top:q.o===top}})).map(function(o,i){
+      return '<label class="op"><input type="radio" name="que" value="'+o.v+'"'+(i?'':' checked')+'><span><strong>'+esc(o.n)+'</strong><small>'+o.s+'</small></span><b'+(o.top?' class="capsula"':'')+'>'+P(o.m)+'</b></label>'}).join('');
     function preparar(){
       var t=++turno,k=document.querySelector('[name=que]:checked').value,uno=k==='todos'?null:r.medidores[+k],mes=mesDe(d);
       texto=fmt==='pdf'?'Compartir PDF':'Compartir imagen';

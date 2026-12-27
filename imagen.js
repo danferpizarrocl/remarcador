@@ -3,7 +3,7 @@
   var W=1080,M=64,AZUL='#12263F',GRIS='#56657A',LINEA='#D9D6CA',F='system-ui,Roboto,sans-serif';
   var icono=new Image();icono.src='icon-512.png';
   /* El plano llega como el mismo SVG de la pantalla; aquí se le dan los colores claros. */
-  var CLARO='.cable{stroke:#12263F;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.casa{stroke:#12263F;fill:#fff;stroke-linejoin:round}.grande{fill:#FFF1CC}.puerta{fill:#12263F}.central{fill:#12263F;stroke:#12263F;stroke-width:1.6}.cuadro{fill:none;stroke:#C4190C;stroke-width:2.4}text{font-family:system-ui,Roboto,sans-serif}.fuerte{fill:#12263F}.suave{fill:#56657A}';
+  var CLARO='.cable{stroke:#12263F;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.casa{stroke:#12263F;fill:#fff;stroke-linejoin:round}.grande{fill:#FFF1CC}.puerta{fill:#12263F}.central{fill:#12263F;stroke:#12263F;stroke-width:1.6}.cuadro{fill:none;stroke:#C4190C;stroke-width:2.4}text{font-family:system-ui,Roboto,sans-serif}.fuerte{fill:#12263F}.suave{fill:#56657A}.capsula rect{fill:#C4190C}.blanco{fill:#fff}';
   function preparar(svg){
     var p=new Image(),v=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),alto=Math.round(900*v[2]/v[1]);
     p.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="900" height="'+alto+'" ').replace('>','><style>'+CLARO+'</style>'));
@@ -32,10 +32,24 @@
     texto(x,izq,M,y,tam,fuerte?700:400,fuerte?AZUL:GRIS,620);
     texto(x,der,W-M,y,tam,700,AZUL,0,'right');
   }
+  /* Total a la derecha; el de quien más gastó va en cápsula roja con letras blancas. */
+  function monto(x,t,y,tam,top){
+    var pad=tam*.4,alto=tam*1.24;
+    if(top){
+      x.font='800 '+tam+'px '+F;var w=x.measureText(t).width+2*pad;
+      x.fillStyle='#C4190C';x.beginPath();x.roundRect(W-M-w,y-tam*.36-alto/2,w,alto,alto/2);x.fill();
+    }
+    texto(x,t,W-M-(top?pad:0),y,tam,800,top?'#fff':AZUL,0,'right');
+  }
+  /* El que más paga del mes; ninguno si hay uno solo o si empatan. */
+  function mayor(r){
+    var P=Calc.pesos,o=r.medidores.slice().sort(function(a,b){return b.total-a.total});
+    return o.length>1&&P(o[0].total)!==P(o[1].total)?o[0]:null;
+  }
   function linea(x,y){x.fillStyle=LINEA;x.fillRect(M,y,W-2*M,2)}
 
   function general(d,r,nombreApp,mes,periodo,plano){
-    var P=Calc.pesos,K=Calc.kwh,n=r.medidores.length,dp=plano.alto+50,dy=periodo?54:0,alto=dp+190+300+dy+n*216+250;
+    var P=Calc.pesos,K=Calc.kwh,top=mayor(r),n=r.medidores.length,dp=plano.alto+50,dy=periodo?54:0,alto=dp+190+300+dy+n*216+250;
     var l=lienzo(alto,nombreApp,'Cuenta de luz',mes),x=l.x,y=258+dp;
     x.drawImage(plano.img,90,216,900,plano.alto);linea(x,190+dp);
     fila(x,y,'Total de la boleta',P(d.total),40,true);
@@ -48,7 +62,7 @@
     r.medidores.forEach(function(o){
       linea(x,y);
       texto(x,o.nombre,M,y+72,44,700,AZUL,600);
-      texto(x,P(o.total),W-M,y+76,54,800,AZUL,0,'right');
+      monto(x,P(o.total),y+76,54,o===top);
       texto(x,(o.principal?'Resto de la boleta  =  ':'Lectura '+K(o.anterior)+' → '+K(o.actual)+'  =  ')+K(o.consumo)+' kWh'+(o.extra?'  +  '+K(o.extra)+' repartidos':''),M,y+126,32,400,GRIS,W-2*M);
       texto(x,'Consumo '+P(o.pagoKwh)+'  +  servicios comunes '+P(o.comunes),M,y+174,32,400,GRIS,W-2*M);
       y+=216;
@@ -65,10 +79,10 @@
      o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],[['Costo por kWh',P(r.costoKwh,2)],
      ['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)]]).forEach(function(f){fila(x,y,f[0],f[1],42);y+=76});
     linea(x,y-18);
-    var tam=112;x.font='800 '+tam+'px '+F;
-    tam=Math.floor(Math.min(tam,tam*600/x.measureText(P(o.total)).width));
+    var top=o===mayor(r),tam=112;x.font='800 '+tam+'px '+F;
+    tam=Math.floor(Math.min(tam,tam*(top?520:600)/x.measureText(P(o.total)).width));
     texto(x,'Total del mes',M,y+116,44,700,AZUL);
-    texto(x,P(o.total),W-M,y+116,tam,800,AZUL,0,'right');
+    monto(x,P(o.total),y+116,tam,top);
     return l.c;
   }
   function estado(r){
@@ -78,5 +92,5 @@
     if(r.faltaKwh)p.push(K(Math.abs(r.faltaKwh))+' kWh');
     return {ok:false,texto:(falta>0?'Faltan ':'Sobran ')+p.join(' y ')+' respecto de la boleta'};
   }
-  root.Imagen={preparar:preparar,general:general,individual:individual,estado:estado};
+  root.Imagen={preparar:preparar,general:general,individual:individual,estado:estado,mayor:mayor};
 })(this);

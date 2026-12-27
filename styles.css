@@ -51,6 +51,9 @@ input,select{width:100%;min-height:50px;margin-top:6px;padding:10px 12px;font:in
 .datos .suma{border-top:1px solid var(--line);margin-top:5px;padding-top:11px;align-items:baseline}
 .datos .suma dt{color:var(--fg);font-weight:600}
 .datos .suma dd{font-size:25px;font-weight:700}
+.datos .suma:has(.capsula){gap:6px}
+.datos .suma .capsula{padding:0 10px;margin:0 -10px 0 0;border-radius:99px;background:#C4190C;color:#fff}
+#compOpciones .op .capsula{padding:2px 10px;margin-right:-10px;border-radius:99px;background:#C4190C;color:#fff}
 #v-mes h3:not(#medidores h3){border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
 .tarjeta h3{margin:0 0 6px;font-size:18px;overflow-wrap:anywhere}
 .centro{text-align:center}
@@ -175,6 +178,7 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .instalacion .cuadro{fill:none;stroke:#C4190C;stroke-width:2.4}
 :root[data-tema=oscuro] .instalacion .cuadro{stroke:#FF5B4D}
 @media (prefers-color-scheme:dark){:root:not([data-tema=claro]) .instalacion .cuadro{stroke:#FF5B4D}}
+.instalacion .capsula rect{fill:#C4190C} .instalacion .blanco{fill:#fff}
 .instalacion .central{fill:#12263F;stroke:var(--fg);stroke-width:1.6}
 .instalacion text{font-family:system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
 .instalacion .fuerte{fill:var(--fg)} .instalacion .suave{fill:var(--muted)}

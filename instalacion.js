@@ -9,6 +9,12 @@
     return t.length>n?t.slice(0,n-1).trim()+'…':t;
   }
   function txt(x,y,t,tam,peso,clase,ancla){return t?'<text x="'+x+'" y="'+y+'" font-size="'+tam+'" font-weight="'+peso+'" class="'+clase+'" text-anchor="'+(ancla||'middle')+'">'+esc(t)+'</text>':''}
+  /* Total destacado de quien más gastó; izq = borde izquierdo, o null para centrarlo en x. */
+  function capsula(x,y,t,z,izq){
+    var puntos=t.split('.').length-1,w=(t.length-puntos)*z*.64+puntos*z*.3+16;
+    if(izq!=null)x=izq+w/2;
+    return '<g class="capsula"><rect x="'+(x-w/2)+'" y="'+(y-z*.36-10.5)+'" width="'+w+'" height="21" rx="10.5"/>'+txt(x,y,t,z,800,'blanco')+'</g>';
+  }
   var AZUL='#12263F',AMA='#FFC83D';
 
   /* La casa principal, grande y arriba, con el medidor adentro. A la izquierda el total de la boleta; a la derecha, lo que gastó ella (solo si tiene consumo propio). */
@@ -26,12 +32,12 @@
     [['Medidor principal',11.8,700,'fuerte',20],['Total consumido',11.5,500,'suave',21],[central[0],14.5,700,'fuerte',16]].concat(central[1]?[['Total a pagar',11.5,500,'suave',21],[central[1],16,800,'fuerte',18]]:[]).forEach(function(l){
       yy+=l[4];s+=txt(12,yy,l[0],l[1],l[2],l[3],'start')});
     s+='<rect class="cuadro" x="2" y="36" width="121" height="'+(yy-26)+'" rx="10"/>';
-    if(o)['Casa principal',rem?'su remarcador':'su consumo',o.a,o.b].forEach(function(t,i){s+=txt(c+w+8,58+i*(i>2?19:17),t,i===3?16:13,i===1?500:i===3?800:700,i===1?'suave':'fuerte','start')});
+    if(o)['Casa principal',rem?'su remarcador':'su consumo',o.a,o.b].forEach(function(t,i){s+=i===3&&o.top?capsula(0,117,t,t.length>8?14:16,c+w+6):txt(c+w+8,58+i*(i>2?19:17),t,i===3?16:13,i===1?500:i===3?800:700,i===1?'suave':'fuerte','start')});
     return rem&&o.i!=null?'<g role="button" tabindex="0" data-med="'+o.i+'" aria-label="'+esc('Casa principal: '+(o.a||'')+'. Ir a sus lecturas')+'">'+s+'</g>':s;
   }
 
   /* central = [kWh de la boleta, total a pagar]
-     nodos = [{n:nombre, a:línea chica, b:línea fuerte, e:'ok'|'toca'|'espera', p:casa principal, i2:la casa principal tiene remarcador, i:índice para tocar}] */
+     nodos = [{n:nombre, a:línea chica, b:línea fuerte, top:el que más gastó, e:'ok'|'toca'|'espera', p:casa principal, i2:la casa principal tiene remarcador, i:índice para tocar}] */
   function dibujar(central,nodos,mini){
     var resto=0,pri=nodos.find(function(o){return o.p});
     nodos=nodos.filter(function(o){return o!==pri});
@@ -54,7 +60,7 @@
           g+='<g'+(off?' opacity=".45"':'')+'><rect x="'+(x-13*k)+'" y="'+(t+24*k)+'" width="'+26*k+'" height="'+35*k+'" rx="'+4*k+'" fill="'+(off?'#D5DAE0':AMA)+'" stroke="'+AZUL+'" stroke-width="'+(mini?1.4:2)+'"/>'+
             (mini?'':'<rect x="'+(x-8)+'" y="'+(t+29)+'" width="16" height="8" rx="2" fill="'+AZUL+'"/>')+rayo(x,t+(mini?26:48.5),mini?.55:.62,AZUL)+'</g>';
           if(o.e==='ok')g+='<circle cx="'+(x+27)+'" cy="'+(t+62)+'" r="10" fill="#0B6B4F"/><path d="M'+(x+22)+' '+(t+62)+'l4 4 6-8" stroke="#fff" stroke-width="2.4" fill="none"/>';
-          if(!mini){var w=(W-mg)/m-4,z=m>3?13:14.5;g+=txt(x,t+86,corto(o.n,w,z),z,700,off?'suave':'fuerte')+txt(x,t+104,o.a,13.5,500,'suave')+txt(x,t+123,o.b,m>3?14:16,800,'fuerte')}
+          if(!mini){var w=(W-mg)/m-4,z=m>3?13:14.5;g+=txt(x,t+86,corto(o.n,w,z),z,700,off?'suave':'fuerte')+txt(x,t+104,o.a,13.5,500,'suave')+(o.top?capsula(x,t+125,o.b,m>3?14:16):txt(x,t+123,o.b,m>3?14:16,800,'fuerte'))}
         }
         s+=o.i==null?'<g>'+g+'</g>':'<g role="button" tabindex="0" data-med="'+o.i+'" aria-label="'+esc(o.n+': '+(o.a||'')+'. Ir a sus lecturas')+'"><rect x="'+(x-W/m/2)+'" y="'+t+'" width="'+W/m+'" height="112" fill="transparent"/>'+g+'</g>';
       });
