@@ -72,6 +72,11 @@ nav .ic{display:block;margin:0 auto 2px;width:23px;height:23px}
 .seg button[aria-pressed=true]{background:var(--fg);color:var(--surface)}
 #banda{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:10px 14px;border:2px solid var(--marca);border-radius:12px;background:var(--surface)}
 #banda p{margin:0;font-weight:600;overflow-wrap:anywhere}
+#recordatorio{flex:none;margin:0 0 12px;padding:10px 14px;border:2px solid var(--marca);border-radius:12px;background:var(--surface)}
+#recordatorio p{margin:0 0 8px;font-weight:600}
+#recordatorio div{display:flex;gap:10px}
+#recordatorio button{flex:1;min-height:44px;padding:0 10px;border:1px solid var(--muted);border-radius:10px;background:none;color:var(--fg);font:600 15px system-ui,Roboto,sans-serif;cursor:pointer}
+#recordatorio #recSi{background:var(--marca);border-color:var(--marca);color:#12263F}
 #banda button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--muted);border-radius:10px;background:none;color:var(--fg);font:600 15px system-ui,Roboto,sans-serif;cursor:pointer}
 #confTexto{white-space:pre-line;overflow-wrap:anywhere}
 .viene{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;color:var(--muted);font-size:15px}

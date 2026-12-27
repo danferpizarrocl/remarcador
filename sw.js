@@ -1,7 +1,7 @@
 /* La versión viene de APP_VERSION (app.js) a través de sw.js?v=… */
 const PREFIJO='remarcador-v';
 const CACHE=PREFIJO+(new URL(self.location).searchParams.get('v')||'0');
-const FILES=['./','index.html','styles.css','calc.js','boleta.js','foto.js','imagen.js','visor.js','instalacion.js','compartir.js','vendor/pdf-lib.min.js','vendor/pdf.js','vendor/pdf.worker.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const FILES=['./','index.html','styles.css','calc.js','boleta.js','foto.js','imagen.js','visor.js','instalacion.js','compartir.js','copia.js','vendor/pdf-lib.min.js','vendor/pdf.js','vendor/pdf.worker.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });

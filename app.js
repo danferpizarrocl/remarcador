@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='1.8';
+var APP_NAME=document.title,APP_VERSION='1.9';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -448,7 +448,7 @@ var APP_NAME=document.title,APP_VERSION='1.8';
   function enOrden(r){return r.medidores.map(function(o,i){return {o:o,i:i}}).sort(function(x,y){return !!(y.o.principal||y.o.casa)-!!(x.o.principal||x.o.casa)||x.i-y.i})}
   function resultadoHtml(d,r,cierre){
     var e=Imagen.estado(r),top=Imagen.mayor(r);
-    return '<div class="tarjeta resumen"><div data-dibujo hidden></div><div>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
+    return '<div class="tarjeta resumen"><div data-dibujo>'+planoDe(d,r)+'</div><div>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],[d.principal?'Total repartido':'Total remarcadores',P(r.totalRemarcadores),1]]))+
       '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(r.sinRegistrar)+' kWh '+(!r.repartidoA?'repartidos en partes iguales':r.repartidoA.length===1?'asignados a '+r.repartidoA[0]:'repartidos en partes iguales entre '+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
       '<div data-reparto></div><div data-cierre></div><button class="btn'+(cierre?' sec':'')+'" data-compartir>'+ic('compartir')+'Compartir</button></div></div><div class="porCasa">'+
@@ -501,9 +501,12 @@ var APP_NAME=document.title,APP_VERSION='1.8';
       navigator.share({files:[archivo]}).then(function(){$('dlgCompartir').close()},function(e){if(e.name!=='AbortError')descargar()});
     }else descargar();
   };
-  function descargar(){
-    var l=document.createElement('a'),u=URL.createObjectURL(archivo);l.href=u;l.download=archivo.name;l.click();
+  function bajar(f){
+    var l=document.createElement('a'),u=URL.createObjectURL(f);l.href=u;l.download=f.name;l.click();
     setTimeout(function(){URL.revokeObjectURL(u)},60000);
+  }
+  function descargar(){
+    bajar(archivo);
     $('dlgCompartir').close();avisar('Archivo descargado. Adjúntalo en WhatsApp.');
   }
 
@@ -527,8 +530,6 @@ var APP_NAME=document.title,APP_VERSION='1.8';
       $('volver').onclick=function(){ir('mes')};return;
     }
     v.innerHTML=t+resultadoHtml(a,r,!simulando);
-    var dib=v.querySelector('[data-dibujo]');dib.hidden=false;
-    dib.innerHTML=planoDe(a,r);
     if(!simulando)v.querySelector('[data-cierre]').innerHTML='<button class="btn" id="nuevoMes">'+(datos.pausa?ic('listo')+'Guardar corrección':ic('nuevo')+'Guardar y empezar nuevo mes')+'</button>';
     conectarCompartir(v,a,r);botonReparto(v.querySelector('[data-reparto]'),a,r);
     if(simulando)return;
@@ -697,7 +698,7 @@ var APP_NAME=document.title,APP_VERSION='1.8';
     $('hogarTitulo').textContent=primera?'Te damos la bienvenida a '+APP_NAME:'Agregar casa';
     $('hogarNota').textContent=primera?'Cuéntame de tu casa para dejar todo listo. Te lo pregunto una sola vez.':'Tendrá su propia boleta, lecturas e historial.';
     $('hogarNombre').value=primera?'Mi hogar':'';$('hogarNombre').placeholder='Ej.: Casa de la playa';$('hogarMas').value='';
-    $('crearHogar').textContent=primera?'Empezar':'Agregar casa';$('cancelarHogar').hidden=primera;
+    $('crearHogar').textContent=primera?'Empezar':'Agregar casa';$('cancelarHogar').hidden=primera;$('traerCopia').hidden=!primera;
     marcarCantidad(2);marcarPrincipal('');$('dlgHogar').showModal();
   }
   $('dlgHogar').addEventListener('cancel',function(e){if(primera)e.preventDefault()});
@@ -729,6 +730,7 @@ var APP_NAME=document.title,APP_VERSION='1.8';
       return '<div class="casaT"><button type="button" class="casaG" data-h="'+esc(h.id)+'">'+Instalacion.dibujar([],a.medidores.map(function(m){var c=!a.principal&&m.id===a.casaRem;return {p:c,i2:c}}).concat(a.principal?[{p:true}]:[]),true)+
         '<span><b>'+esc(h.nombre)+'</b><small>'+cantidadTexto(a)+'</small><em'+(e.ok?' class="ok"':'')+'>'+e.t+'</em></span></button><button type="button" class="tacho" data-e="'+esc(h.id)+'" title="Eliminar" aria-label="Eliminar '+esc(h.nombre)+'">'+ic('basura')+'</button></div>'}).join('')+
       '</div><p id="masCasas" aria-hidden="true">Desliza para ver más ↓</p><button class="btn sec" id="agregarHogar">'+ic('mas')+'Agregar casa</button>';
+    pintarRecordatorio(v);
     $('listaCasas').onscroll=avisoMas;avisoMas();
     v.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){
       usarHogar(todo.hogares.find(function(x){return x.id===b.dataset.h}));ir('mes')}});
@@ -785,6 +787,67 @@ var APP_NAME=document.title,APP_VERSION='1.8';
       olvidarCopiaVieja({actual:datos.actual,historial:antes});pintarAjustes();avisar('Historial borrado');
     });
   }
+  /* ---------- Copia de datos (de todas las casas) ---------- */
+  function hoy(){var d=new Date();return mesHoy()+'-'+('0'+d.getDate()).slice(-2)}
+  function fechaTexto(f){return +f.slice(8)+' de '+mesTexto(f.slice(0,7)).toLowerCase().replace(' ',' de ')}
+  function diasDesde(f){return Math.round((new Date(hoy()+'T12:00')-new Date(f+'T12:00'))/864e5)}
+  function copiaHecha(){
+    todo.copia=hoy();delete todo.copiaLuego;guardar();$('dlgCopia').close();
+    if(!$('v-ajustes').hidden)pintarAjustes();if(!$('v-casas').hidden)pintarCasas();
+  }
+  function hacerCopia(){
+    var f=Copia.crear(todo,APP_VERSION,hoy()),puede=navigator.canShare&&navigator.canShare({files:[f]});
+    $('copiaCuerpo').innerHTML='<h2 id="copiaTitulo">Guardar copia</h2><p>Es un archivo con '+(todo.hogares.length===1?'tu casa':'tus '+todo.hogares.length+' casas')+', sus lecturas y sus meses guardados. No incluye el PDF ni la foto de la boleta.</p><p class="nota">No tiene clave: quien lo abra podrá ver tus consumos y montos.</p>'+
+      (puede?'<button class="btn" id="copiaEnviar">'+ic('compartir')+'Enviar a Drive, correo o WhatsApp</button>':'')+
+      '<button class="btn'+(puede?' sec':'')+'" id="copiaBajar">'+ic('guardar')+'Guardar en este equipo</button><button class="btn sec" id="copiaNo">Cancelar</button>';
+    if(puede)$('copiaEnviar').onclick=function(){
+      navigator.share({files:[f]}).then(function(){copiaHecha();avisar('Copia enviada')},function(e){if(e.name!=='AbortError'){bajar(f);copiaHecha();avisar('Copia guardada en Descargas')}})};
+    $('copiaBajar').onclick=function(){bajar(f);copiaHecha();avisar('Copia guardada en Descargas')};
+    $('copiaNo').onclick=function(){$('dlgCopia').close()};
+    $('dlgCopia').showModal();
+  }
+  function elegirCopia(){$('archivoCopia').click()}
+  $('traerCopia').onclick=elegirCopia;
+  $('archivoCopia').onchange=function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    $('hogarError').textContent='';
+    Copia.leer(f).then(primera?function(c){usarCopia(c.datos)}:ofrecerCopia).catch(function(e){
+      if(primera)$('hogarError').textContent=e.aviso;else avisar(e.aviso)});
+  };
+  function usarCopia(nuevo){
+    var antes=todo;todo=nuevo;
+    if(!guardar()){todo=antes;return false}
+    primera=false;datos=todo.hogares.find(function(h){return h.id===todo.activo})||todo.hogares[0];abierto=null;
+    ['dlgHogar','dlgCopia'].forEach(function(x){if($(x).open)$(x).close()});
+    pintarHogarActual();pintarMes();ir('casas');avisar('Copia recuperada');return true;
+  }
+  function ofrecerCopia(c){
+    var s=Copia.sumar(todo,c.datos),nada=!s.casas&&!s.meses,y=[];
+    if(s.casas)y.push(s.casas===1?'1 casa':s.casas+' casas');if(s.meses)y.push(s.meses===1?'1 mes':s.meses+' meses');
+    function resumen(t){return '<ul>'+t.hogares.map(function(h){return '<li>'+esc(h.nombre)+': '+(h.historial.length?mesesTexto(h.historial.length):'sin meses guardados')+'</li>'}).join('')+'</ul>'}
+    $('copiaCuerpo').innerHTML='<h2 id="copiaTitulo">Recuperar copia</h2><p>'+(c.fecha?'Copia del '+fechaTexto(c.fecha)+'. ':'')+'Trae:</p>'+resumen(c.datos)+
+      '<div role="radiogroup" aria-labelledby="copiaTitulo"><label class="op"><input type="radio" name="modo" value="sumar"'+(nada?' disabled':' checked')+'><span><strong>Agregar lo que falta</strong><small>'+(nada?'No falta nada: ya tienes todas estas casas y meses.':'Suma '+y.join(' y ')+'. Lo que ya tienes no cambia.')+'</small></span></label>'+
+      '<label class="op"><input type="radio" name="modo" value="todo"><span><strong>Reemplazar todo</strong><small>Este equipo queda igual a la copia. Se borra lo que tienes ahora.</small></span></label></div>'+
+      '<button class="btn" id="copiaSi">Recuperar</button><button class="btn sec" id="copiaNo">Cancelar</button>';
+    var b=$('copiaSi');b.disabled=nada;
+    $('copiaCuerpo').querySelectorAll('[name=modo]').forEach(function(x){x.onchange=function(){b.disabled=false}});
+    $('copiaNo').onclick=function(){$('dlgCopia').close()};
+    b.onclick=function(){
+      if($('copiaCuerpo').querySelector('[name=modo]:checked').value==='sumar'){usarCopia(s.datos);return}
+      confirmar('¿Reemplazar todo lo que hay en este equipo? No se puede deshacer.\n\nSe borrará:\n'+todo.hogares.map(function(h){return '• '+h.nombre+': '+(h.historial.length?mesesTexto(h.historial.length):'sin meses guardados')}).join('\n')+'\n\nQuedará solo lo de la copia.','Reemplazar todo',function(){
+        if(usarCopia(c.datos))Boletas.limpiar([]).then(pintarBoletaGuardada)});
+    };
+    $('dlgCopia').showModal();
+  }
+  /* Aviso en Casas: hay meses guardados y ninguna copia en los últimos 30 días. "Después" lo calla una semana. */
+  function pintarRecordatorio(v){
+    if(!todo.hogares.some(function(h){return h.historial.length})||todo.copia&&diasDesde(todo.copia)<=30||todo.copiaLuego&&diasDesde(todo.copiaLuego)<7)return;
+    var d=document.createElement('div');d.id='recordatorio';
+    d.innerHTML='<p>'+(todo.copia?'Tu última copia de datos es de hace '+diasDesde(todo.copia)+' días.':'Todavía no tienes una copia de tus datos.')+'</p><div><button type="button" id="recSi">Guardar copia</button><button type="button" id="recNo">Después</button></div>';
+    v.insertBefore(d,v.firstChild);
+    $('recSi').onclick=hacerCopia;
+    $('recNo').onclick=function(){todo.copiaLuego=hoy();guardar();d.remove();avisoMas()};
+  }
   function pintarAjustes(){
     var v=$('v-ajustes'),a=datos.actual;
     if(datos.pausa){
@@ -803,6 +866,7 @@ var APP_NAME=document.title,APP_VERSION='1.8';
       '<label class="campo" id="campoCual"'+(tipoPrincipal(a)==='si'?'':' hidden')+'><span>¿Cuál es el suyo?</span><select id="cualRem">'+a.medidores.map(function(m){
         return '<option value="'+esc(m.id)+'"'+(m.id===a.casaRem?' selected':'')+'>'+esc(m.nombre)+'</option>'}).join('')+'</select></label></div>'+
       (simulando?'':'<div class="tarjeta"><h3>'+ic('boleta')+'Boleta</h3><label class="interruptor"><input type="checkbox" id="revObliga"'+(todo.revisionOpcional?'':' checked')+'><span><strong>Revisión obligatoria de la boleta</strong><small>Hay que confirmar cada dato, paso a paso, antes de usar un PDF o una foto. Vale para todas tus casas.</small></span></label></div>')+
+      (simulando?'':'<div class="tarjeta"><h3>'+ic('guardar')+'Copia de datos</h3><p class="nota">Tus casas y meses están solo en este equipo. '+(todo.copia?'Última copia: '+fechaTexto(todo.copia)+'.':'Todavía no has guardado una copia.')+'</p><button class="btn" id="hacerCopia">'+ic('guardar')+'Guardar copia</button><button class="btn sec" id="recuperarCopia">'+ic('recuperar')+'Recuperar copia</button></div>')+
       (simulando?'':'<div class="tarjeta"><h3>'+ic('simular')+'Simular</h3><p class="nota">Prueba un cálculo con números de ejemplo. No se guarda ni cambia tus datos.</p><button class="btn sec" id="simular">Empezar simulación</button></div>')+
       (simulando||!datos.historial.length?'':'<div class="tarjeta"><h3>'+ic('basura')+'Borrar datos</h3><button class="btn borrar" id="borrarHistorial">Borrar solo el historial</button></div>')+
       '<button class="btn" id="volverMes">Volver a Mes</button>';
@@ -826,6 +890,7 @@ var APP_NAME=document.title,APP_VERSION='1.8';
       ponerPrincipal(a,x.value,$('cualRem').value);guardar();$('campoCual').hidden=x.value!=='si'}});
     $('cualRem').onchange=function(){ponerPrincipal(a,'si',this.value);guardar()};
     if($('revObliga'))$('revObliga').onchange=function(){if(this.checked)delete todo.revisionOpcional;else todo.revisionOpcional=true;guardar()};
+    if($('hacerCopia')){$('hacerCopia').onclick=hacerCopia;$('recuperarCopia').onclick=elegirCopia}
     if($('simular'))$('simular').onclick=simular;
     if($('borrarHistorial'))$('borrarHistorial').onclick=borrarHistorial;
     $('volverMes').onclick=function(){ir('mes')};
