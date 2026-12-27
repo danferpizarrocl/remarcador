@@ -11,8 +11,8 @@
   function txt(x,y,t,tam,peso,clase,ancla){return t?'<text x="'+x+'" y="'+y+'" font-size="'+tam+'" font-weight="'+peso+'" class="'+clase+'" text-anchor="'+(ancla||'middle')+'">'+esc(t)+'</text>':''}
   var AZUL='#12263F',AMA='#FFC83D';
 
-  /* La casa principal, grande y arriba, con el medidor adentro. A la izquierda el total; a la derecha, lo que gastó ella (solo si tiene consumo propio). */
-  function casaPrincipal(central,o,mini,izq,c){
+  /* La casa principal, grande y arriba, con el medidor adentro. A la izquierda el total de la boleta; a la derecha, lo que gastó ella (solo si tiene consumo propio). */
+  function casaPrincipal(central,o,mini,c){
     var rem=o&&o.i2,off=rem&&o.e==='espera',pa=mini?21:rem?46:54,w=mini?29:60,y=4,r=mini?20:42,h=mini?58:152,b=y+h,k=mini?.4:1,mx=c-(mini?12:24),my=mini?31:74,s='';
     s+='<path class="casa grande" stroke-width="'+(mini?2:3.2)+'" d="M'+(c-w)+' '+(y+r)+'L'+c+' '+y+'L'+(c+w)+' '+(y+r)+'V'+b+'H'+(c-w)+'Z"/>'+
       '<rect class="puerta" x="'+(c+(mini?6:14))+'" y="'+(b-pa)+'" width="'+(mini?11:27)+'" height="'+pa+'" rx="2"/>'+
@@ -21,14 +21,18 @@
     if(mini)return s;
     if(rem)s+='<g'+(off?' opacity=".45"':'')+'><rect x="'+(c+14.5)+'" y="66" width="26" height="35" rx="4" fill="'+AMA+'" stroke="'+AZUL+'" stroke-width="2"/><rect x="'+(c+19.5)+'" y="71" width="16" height="8" rx="2" fill="'+AZUL+'"/>'+rayo(c+27.5,90.5,.62,AZUL)+'</g>'+
       (o.e==='ok'?'<circle cx="'+(c+43)+'" cy="100" r="9" fill="#0B6B4F"/><path d="M'+(c+38.5)+' 100l3.5 3.5 5.5-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':'');
-    central.forEach(function(t,i){s+=txt(c-w-8,58+i*17,t,i?13:12.5,i===1?500:700,i===1?'suave':'fuerte','end')});
-    (izq||[]).forEach(function(t,i){s+=txt(c-w-8,133+i*16,t,12,500,'suave','end')});
+    /* Los totales de la boleta van en un cuadro, aparte de lo que paga cada casa. */
+    var yy=36;
+    [['Medidor principal',11.8,700,'fuerte',20],['Total consumido',11.5,500,'suave',21],[central[0],14.5,700,'fuerte',16]].concat(central[1]?[['Total a pagar',11.5,500,'suave',21],[central[1],16,800,'fuerte',18]]:[]).forEach(function(l){
+      yy+=l[4];s+=txt(12,yy,l[0],l[1],l[2],l[3],'start')});
+    s+='<rect class="cuadro" x="2" y="36" width="121" height="'+(yy-26)+'" rx="10"/>';
     if(o)['Casa principal',rem?'su remarcador':'su consumo',o.a,o.b].forEach(function(t,i){s+=txt(c+w+8,58+i*(i>2?19:17),t,i===3?16:13,i===1?500:i===3?800:700,i===1?'suave':'fuerte','start')});
     return rem&&o.i!=null?'<g role="button" tabindex="0" data-med="'+o.i+'" aria-label="'+esc('Casa principal: '+(o.a||'')+'. Ir a sus lecturas')+'">'+s+'</g>':s;
   }
 
-  /* nodos = [{n:nombre, a:línea chica, b:línea fuerte, e:'ok'|'toca'|'espera', p:casa principal, i2:la casa principal tiene remarcador, i:índice para tocar}] */
-  function dibujar(central,nodos,mini,izq){
+  /* central = [kWh de la boleta, total a pagar]
+     nodos = [{n:nombre, a:línea chica, b:línea fuerte, e:'ok'|'toca'|'espera', p:casa principal, i2:la casa principal tiene remarcador, i:índice para tocar}] */
+  function dibujar(central,nodos,mini){
     var resto=0,pri=nodos.find(function(o){return o.p});
     nodos=nodos.filter(function(o){return o!==pri});
     if(mini&&nodos.length>6){resto=nodos.length-5;nodos=nodos.slice(0,5).concat({mas:resto})}
@@ -55,7 +59,7 @@
         s+=o.i==null?'<g>'+g+'</g>':'<g role="button" tabindex="0" data-med="'+o.i+'" aria-label="'+esc(o.n+': '+(o.a||'')+'. Ir a sus lecturas')+'"><rect x="'+(x-W/m/2)+'" y="'+t+'" width="'+W/m+'" height="112" fill="transparent"/>'+g+'</g>';
       });
     });
-    s+=casaPrincipal(central,pri,mini,izq,W/2);
+    s+=casaPrincipal(central,pri,mini,mini?W/2:195);
     var H=n?yb+(filas.length-1)*alto+sep/2+(mini?44:f?130:112):y0+6;
     return '<svg class="instalacion" viewBox="0 0 '+W+' '+H+'" '+(mini?'width="'+W+'" height="'+H+'" aria-hidden="true"':'role="group" aria-label="Dibujo de la instalación"')+'>'+s+'</svg>';
   }

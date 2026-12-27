@@ -172,6 +172,9 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .instalacion .toca{fill:var(--toca)}
 .instalacion .espera{stroke:var(--muted);stroke-dasharray:5 4}
 .instalacion .puerta{fill:var(--fg)}
+.instalacion .cuadro{fill:none;stroke:#C4190C;stroke-width:2.4}
+:root[data-tema=oscuro] .instalacion .cuadro{stroke:#FF5B4D}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]) .instalacion .cuadro{stroke:#FF5B4D}}
 .instalacion .central{fill:#12263F;stroke:var(--fg);stroke-width:1.6}
 .instalacion text{font-family:system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
 .instalacion .fuerte{fill:var(--fg)} .instalacion .suave{fill:var(--muted)}
@@ -210,7 +213,14 @@ nav button[aria-current]{background:var(--marca);color:var(--marca-fg)}
 dialog{width:min(92vw,460px);max-height:94dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);padding:16px}
 dialog::backdrop{background:rgba(5,12,22,.65)}
 dialog p{margin:0 0 6px}
-#vistaPrevia{display:block;max-width:100%;max-height:62dvh;margin:0 auto;border:1px solid var(--line);border-radius:8px}
+#compOpciones .op{margin-top:8px}
+#compOpciones .op span{min-width:0}
+#compOpciones .op b{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+#dlgCompartir .pregunta{margin:14px 0 8px}
+#compAdjunta.apagada{opacity:.65}
+#boletaGuardada{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:var(--muted);font-size:15px}
+#boletaGuardada[hidden]{display:none}
+#boletaGuardada button{flex:none;min-height:44px;padding:0 4px;border:0;background:none;color:var(--mal);font:600 15px system-ui,Roboto,sans-serif;cursor:pointer}
 #aviso{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;padding:13px 16px;border-radius:12px;background:var(--fg);color:var(--bg);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 #aviso.ver{opacity:1}
 @media (max-width:370px){.casaG{gap:10px;padding:14px 10px}.n3 .instalacion,.n2 .instalacion{flex-basis:104px}.n3 b,.n2 b{font-size:20px}h1{font-size:20px}header{gap:9px}header>img{width:44px;height:44px}#ajustes,#tema{width:44px;height:44px}.cab input{font-size:16px;padding:10px 8px}}
@@ -223,9 +233,6 @@ dialog p{margin:0 0 6px}
   .porCasa,.meses,#medidores{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(200px,30%),1fr));gap:14px}
   #medidores,.meses{grid-template-columns:1fr 1fr}
   .porCasa .tarjeta,.meses .tarjeta,#medidores .tarjeta{margin:0;min-width:0}
-  .porCasa .tarjeta{display:flex;flex-direction:column}
-  .porCasa .btn{margin-top:auto}
-  .porCasa dl{margin-bottom:12px}
   #v-ajustes:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
   #v-ajustes h2,#v-ajustes>.btn{grid-column:1/-1;margin-bottom:0}
   #v-ajustes>.tarjeta{margin:0;min-width:0;grid-column:2}

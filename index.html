@@ -77,6 +77,7 @@
     <input type="file" id="archivoPdf" accept="application/pdf,.pdf" hidden>
     <input type="file" id="archivoCamara" accept="image/*" capture="environment" hidden>
     <input type="file" id="archivoImagen" accept="image/*" hidden>
+    <div id="boletaGuardada" hidden><span>La boleta se borra sola al guardar el mes.</span><button type="button" id="borrarBoleta">Borrar boleta</button></div>
     <p class="nota centro">o complétala a mano</p>
     <div class="tarjeta">
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-rayo"/></svg>kWh consumidos</span><small>Sale entre paréntesis en el detalle de la cuenta, junto a "Electricidad consumida".</small>
@@ -115,10 +116,17 @@
   <button data-ir="historial"><svg class="ic" aria-hidden="true"><use href="#i-historial"/></svg>Historial</button>
 </nav>
 
-<dialog id="dlgImagen" aria-label="Compartir imagen">
-  <img id="vistaPrevia" alt="Vista previa de la imagen que se compartirá">
-  <button class="btn" id="compartir"><svg class="ic" aria-hidden="true"><use href="#i-compartir"/></svg>Compartir</button>
-  <button class="btn sec" id="cerrarImagen">Volver</button>
+<dialog id="dlgCompartir" aria-labelledby="compTitulo">
+  <h2 id="compTitulo">Compartir</h2>
+  <p class="pregunta" id="compComo">¿Cómo lo quieres mandar?</p>
+  <div class="seg" role="group" aria-labelledby="compComo">
+    <button type="button" data-fmt="png">Imagen</button><button type="button" data-fmt="pdf">PDF</button>
+  </div>
+  <p class="pregunta" id="compQue">¿Qué quieres compartir?</p>
+  <div id="compOpciones" role="radiogroup" aria-labelledby="compQue"></div>
+  <label class="interruptor" id="compAdjunta" hidden><input type="checkbox" id="adjuntar"><span><strong>Adjuntar boleta del mes</strong><small id="adjNota"></small></span></label>
+  <button class="btn" id="compartir"></button>
+  <button class="btn sec" id="cerrarCompartir">Cancelar</button>
 </dialog>
 <dialog id="dlgBoleta" aria-label="Revisar la boleta"><div id="revCuerpo"></div></dialog>
 <dialog id="dlgCompleta" aria-label="Boleta completa">
@@ -178,6 +186,7 @@
 <script src="imagen.js"></script>
 <script src="visor.js"></script>
 <script src="instalacion.js"></script>
+<script src="compartir.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
