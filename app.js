@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='1.5';
+var APP_NAME=document.title,APP_VERSION='1.6';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -443,17 +443,17 @@ var APP_NAME=document.title,APP_VERSION='1.5';
   /* ---------- Resultado ---------- */
   function resultadoHtml(d,r,cierre){
     var e=Imagen.estado(r);
-    return '<div class="tarjeta"><div data-dibujo hidden></div>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
+    return '<div class="tarjeta resumen"><div data-dibujo hidden></div><div>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],[d.principal?'Total repartido':'Total remarcadores',P(r.totalRemarcadores),1]]))+
       '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(r.sinRegistrar)+' kWh '+(!r.repartidoA?'repartidos en partes iguales':r.repartidoA.length===1?'asignados a '+r.repartidoA[0]:'repartidos en partes iguales entre '+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
-      '<div data-reparto></div><div data-cierre></div><button class="btn'+(cierre?' sec':'')+'" data-img="todos">'+ic('compartir')+'Compartir resumen</button></div>'+
+      '<div data-reparto></div><div data-cierre></div><button class="btn'+(cierre?' sec':'')+'" data-img="todos">'+ic('compartir')+'Compartir resumen</button></div></div><div class="porCasa">'+
       /* La casa principal va primero; i sigue siendo su lugar en r.medidores. */
       r.medidores.map(function(o,i){return {o:o,i:i}}).sort(function(x,y){return !!(y.o.principal||y.o.casa)-!!(x.o.principal||x.o.casa)||x.i-y.i}).map(function(q){
         var o=q.o,i=q.i;
         return '<div class="tarjeta"><h3>'+ic(o.principal||o.casa?'casa':'medidor')+esc(o.nombre)+(o.casa&&o.nombre!=='Casa principal'?' (casa principal)':'')+'</h3>'+dl((o.principal?[]:[['Lecturas',K(o.anterior)+' → '+K(o.actual)]]).concat([[o.principal?'Consumo (resto de la boleta)':'Consumo',K(o.consumo)+' kWh']],
           o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],
           [['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1]]))+
-          '<button class="btn sec" data-img="'+i+'">'+ic('compartir')+'Compartir '+(o.principal?'casa principal':'este remarcador')+'</button></div>'}).join('');
+          '<button class="btn sec" data-img="'+i+'">'+ic('compartir')+'Compartir '+(o.principal?'casa principal':'este remarcador')+'</button></div>'}).join('')+'</div>';
   }
   function conectarImagenes(caja,d,r){
     caja.querySelectorAll('[data-img]').forEach(function(b){b.onclick=function(){
@@ -621,8 +621,8 @@ var APP_NAME=document.title,APP_VERSION='1.5';
         datos.historial.splice(datos.historial.indexOf(h),1);guardar();abierto=null;ir('historial')})};
       return;
     }
-    v.innerHTML='<h2>'+ic('historial')+'Historial</h2>'+(datos.historial.length?datos.historial.map(function(x){
-      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b></button>'}).join('')
+    v.innerHTML='<h2>'+ic('historial')+'Historial</h2>'+(datos.historial.length?'<div class="meses">'+datos.historial.map(function(x){
+      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b></button>'}).join('')+'</div>'
       :'<p class="nota">Aquí aparecerán los meses que guardes desde Resultado.</p>');
     v.querySelectorAll('[data-mes]').forEach(function(b){b.onclick=function(){abierto=b.dataset.mes;ir('historial')}});
   }
