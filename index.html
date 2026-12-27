@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Remarcador</title>
+<meta name="description" content="Reparte la boleta de luz entre los remarcadores">
+<meta name="theme-color" content="#FFC83D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="splash" id="splash" aria-hidden="true">
+  <img src="icon.svg" alt="" width="220" height="220">
+  <p class="spNombre" data-nombre></p>
+  <p class="spVer" data-version></p>
+</div>
+
+<header>
+  <img src="icon.svg" alt="" width="52" height="52">
+  <div><h1 data-nombre></h1><p data-version></p></div>
+</header>
+
+<main>
+  <section id="v-mes">
+    <label class="campo"><span>Mes de la boleta</span><input type="month" id="mes"></label>
+
+    <h2>Boleta</h2>
+    <div class="tarjeta">
+      <label class="campo"><span>kWh consumidos</span><small>Sale entre paréntesis en el detalle de la cuenta, junto a "Electricidad consumida".</small>
+        <input id="kwh" data-t="kwh" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <label class="campo"><span>Costo de la electricidad ($)</span><small>El monto de "Electricidad consumida".</small>
+        <input id="elec" data-t="pesos" inputmode="numeric" autocomplete="off" placeholder="$0"></label>
+      <label class="campo"><span>Total a pagar de la boleta ($)</span>
+        <input id="total" data-t="pesos" inputmode="numeric" autocomplete="off" placeholder="$0"></label>
+      <dl class="datos" id="resBoleta"></dl>
+    </div>
+
+    <details class="tarjeta" id="detalle">
+      <summary>Detalle de servicios comunes <em>opcional</em></summary>
+      <p class="nota">Sirve para comprobar que los cargos de la boleta calzan. No cambia lo que paga cada uno. Si un cargo no aparece, déjalo vacío.</p>
+      <div id="cargos"></div>
+      <p class="estado" id="resDetalle" role="status"></p>
+    </details>
+
+    <h2>Remarcadores</h2>
+    <div id="medidores"></div>
+    <button class="btn sec" id="agregar">+ Agregar remarcador</button>
+    <button class="btn" id="verResultado">Ver resultado</button>
+  </section>
+
+  <section id="v-resultado" hidden></section>
+  <section id="v-historial" hidden></section>
+</main>
+
+<nav aria-label="Secciones">
+  <button data-ir="mes">Mes</button>
+  <button data-ir="resultado">Resultado</button>
+  <button data-ir="historial">Historial</button>
+</nav>
+
+<dialog id="dlgImagen" aria-label="Compartir imagen">
+  <img id="vistaPrevia" alt="Vista previa de la imagen que se compartirá">
+  <button class="btn" id="compartir">Compartir</button>
+  <button class="btn sec" id="cerrarImagen">Volver</button>
+</dialog>
+<dialog id="dlgConfirma">
+  <p id="confTexto"></p>
+  <button class="btn" id="confSi"></button>
+  <button class="btn sec" id="confNo">Cancelar</button>
+</dialog>
+<div id="aviso" role="status"></div>
+
+<script src="calc.js"></script>
+<script src="imagen.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
