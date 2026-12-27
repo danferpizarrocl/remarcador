@@ -42,6 +42,8 @@
   <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 9.500V20h12V9.500M10 20v-5h4v5"/></symbol>
   <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-corregir" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+  <symbol id="i-simular" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L5 18.500A1.700 1.700 0 0 0 6.500 21h11a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9"/></symbol>
 </defs></svg>
 <div class="splash" id="splash" aria-hidden="true">
   <img src="icon.svg" alt="" width="220" height="220">
@@ -60,6 +62,7 @@
 </header>
 
 <main>
+  <div id="banda" role="status" hidden><p></p><button type="button"></button></div>
   <section id="v-mes">
     <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-mes"/></svg>Mes de la boleta</span><input type="month" id="mes"></label>
 

@@ -67,6 +67,18 @@ nav .ic{display:block;margin:0 auto 2px;width:23px;height:23px}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--muted);border-radius:10px;overflow:hidden}
 .seg button{min-height:48px;border:0;background:none;color:var(--fg);font:600 16px system-ui,Roboto,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--fg);color:var(--surface)}
+#banda{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:10px 14px;border:2px solid var(--marca);border-radius:12px;background:var(--surface)}
+#banda p{margin:0;font-weight:600;overflow-wrap:anywhere}
+#banda button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--muted);border-radius:10px;background:none;color:var(--fg);font:600 15px system-ui,Roboto,sans-serif;cursor:pointer}
+#confTexto{white-space:pre-line;overflow-wrap:anywhere}
+.viene{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;color:var(--muted);font-size:15px}
+.viene .ic{width:18px;height:18px;margin-right:5px}
+.viene button{min-height:44px;padding:0 6px;border:0;background:none;color:var(--fg);font:600 15px system-ui,Roboto,sans-serif;text-decoration:underline;cursor:pointer}
+input:disabled{opacity:.8;border-style:dashed}
+.interruptor{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);cursor:pointer}
+.interruptor input{width:26px;height:26px;min-height:0;flex:none;margin:0;accent-color:var(--fg)}
+.interruptor small{display:block;color:var(--muted);font-size:14px;line-height:1.35}
+.interruptor strong{font-weight:600}
 .seg.cuatro{grid-template-columns:repeat(4,1fr);margin-bottom:16px}
 .pregunta{font-weight:600;margin:0 0 8px}
 .bloqueado{opacity:.75}

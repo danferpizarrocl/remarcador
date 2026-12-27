@@ -21,9 +21,10 @@
 
   /* guardado = mes del historial: se muestra tal como se guardó, sin exigir el detalle (obligatorio desde la 0.2). */
   /* m = {kwh, elec, total, cargos:{}, otros:[{nombre,monto,resta}], medidores:[{id,nombre,anterior,actual}],
-     reparto:{a:'todos'|id, kwh}} ; vacío = null */
+     reparto:{a:'todos'|id, kwh}, principal:true si el resto de la boleta lo paga la casa principal} ; vacío = null */
   function calcular(m,guardado){
-    var r={falta:[],errores:[],completo:false,medidores:[]},n=m.medidores.length;
+    var r={falta:[],errores:[],completo:false,medidores:[]},n=m.medidores.length+(m.principal?1:0);
+    r.partes=n;
     if(!esNum(m.kwh))r.falta.push('kWh de la boleta');
     else if(m.kwh<=0)r.errores.push('Los kWh de la boleta deben ser mayores que 0.');
     if(!esNum(m.elec))r.falta.push('Costo de la electricidad');
@@ -58,11 +59,20 @@
       }
       r.medidores.push(o);
     });
+    if(m.principal&&r.boletaLista&&!r.falta.length){
+      var suma=limpio(r.medidores.reduce(function(s,o){return s+o.consumo},0));
+      if(suma>m.kwh)r.errores.push('Los remarcadores suman '+kwh(suma)+' kWh, más que los '+kwh(m.kwh)+' de la boleta. Revisa las lecturas.');
+    }
     r.completo=!r.falta.length&&!r.errores.length;
     if(!r.completo)return r;
 
     r.kwhRemarcadores=limpio(r.medidores.reduce(function(s,o){return s+o.consumo},0)); /* C23 */
     r.sinRegistrar=limpio(m.kwh-r.kwhRemarcadores)||0;
+    /* La casa principal no tiene remarcador: consume lo que queda de la boleta. */
+    if(m.principal){
+      r.medidores.push({id:'principal',principal:true,nombre:'Casa principal',consumo:r.sinRegistrar});
+      r.sinRegistrar=0;
+    }
     /* El reparto vale solo para la diferencia con que se autorizó: si cambia una lectura, hay que decidir de nuevo. */
     var p=m.reparto,a=p&&r.sinRegistrar>0&&p.kwh===r.sinRegistrar?(p.a==='todos'?r.medidores:r.medidores.filter(function(o){return o.id===p.a})):[];
     a.forEach(function(o){o.extra=r.sinRegistrar/a.length});
