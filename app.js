@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.9';
+var APP_NAME=document.title,APP_VERSION='2.10';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -633,12 +633,12 @@ var APP_NAME=document.title,APP_VERSION='2.9';
     var e=Imagen.estado(r);
     return '<div class="tarjeta resumen"><div data-dibujo>'+planoDe(d,r)+'</div><div><p class="cadaKwh"><span>'+ic('rayo')+'Costo de cada kWh</span><b>'+P(r.costoKwh,2)+'</b></p>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],[d.principal?'Total repartido':'Total remarcadores',P(r.totalRemarcadores),1]]))+
-      '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(r.sinRegistrar)+' kWh '+(!r.repartidoA?'repartidos en partes iguales':r.repartidoA.length===1?'asignados a '+r.repartidoA[0]:'repartidos en partes iguales entre '+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
+      '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(Math.abs(r.sinRegistrar))+' kWh '+(!r.repartidoA?(r.sinRegistrar<0?'descontados':'repartidos')+' en partes iguales':r.repartidoA.length===1?(r.sinRegistrar<0?'descontados':'asignados')+' a '+r.repartidoA[0]:(r.sinRegistrar<0?'descontados':'repartidos')+' en partes iguales '+(r.sinRegistrar<0?'a ':'entre ')+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
       '<div data-reparto></div><div data-cierre></div><button class="btn'+(cierre?' sec':'')+'" data-compartir>'+ic('compartir')+'Compartir</button></div></div><div class="porCasa">'+
       enOrden(r).map(function(q){
         var o=q.o;
         return '<div class="tarjeta"><h3>'+ic(o.principal||o.casa?'casa':'medidor')+esc(o.nombre)+(o.casa&&o.nombre!=='Casa principal'?' (casa principal)':'')+'</h3>'+dl((o.principal?[]:[['Lecturas',K(o.anterior)+' → '+K(o.actual)]]).concat([[o.principal?'Consumo (resto de la boleta)':'Consumo',K(o.consumo)+' kWh']],
-          o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],
+          Imagen.filaExtra(o),
           [['Costo de cada kWh',P(r.costoKwh,2)],['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1,Imagen.marca(r,o)]]))+'</div>'}).join('')+'</div>';
   }
   /* ---------- Compartir: primero cómo, después qué ---------- */
@@ -789,25 +789,27 @@ var APP_NAME=document.title,APP_VERSION='2.9';
   }
 
   function botonReparto(caja,a,r){
-    if(r.sinRegistrar<=0)return;
+    if(!r.sinRegistrar)return;
+    var sobra=r.sinRegistrar<0,dif=Math.abs(r.sinRegistrar),sig=sobra?'−':'+';
     var b=document.createElement('button');b.className='btn sec';b.id='btnReparto';
-    b.innerHTML=r.repartido?ic('deshacer')+'Deshacer reparto':ic('repartir')+'Asignar kWh faltantes';caja.appendChild(b);
+    b.innerHTML=r.repartido?ic('deshacer')+(sobra?'Deshacer descuento':'Deshacer reparto'):ic('repartir')+(sobra?'Descontar kWh sobrantes':'Asignar kWh faltantes');caja.appendChild(b);
     b.onclick=function(){
       if(r.repartido){delete a.reparto;guardar();pintarResultado();return}
-      var kwh=K(r.sinRegistrar),t=tipoPrincipal(a),caja=$('opcionesReparto');
-      var ms=r.medidores.slice().sort(function(x,y){return !!y.casa-!!x.casa});
-      $('repTitulo').textContent='¿De quién son estos '+kwh+' kWh?';
-      $('repNota').textContent='La boleta dice '+K(a.kwh)+' kWh y los remarcadores suman '+K(r.kwhRemarcadores)+'.';
+      var kwh=K(dif),t=sobra||tipoPrincipal(a),caja=$('opcionesReparto');
+      var ms=r.medidores.filter(function(o){return !o.principal}).sort(function(x,y){return !!y.casa-!!x.casa});
+      $('repTitulo').textContent=sobra?'¿A quién le descuento estos '+kwh+' kWh?':'¿De quién son estos '+kwh+' kWh?';
+      $('repartir').lastChild.textContent=sobra?'Descontar':'Asignar';
+      $('repNota').textContent=sobra?'Los remarcadores suman '+K(r.kwhRemarcadores)+' kWh y la boleta dice '+K(a.kwh)+'.':'La boleta dice '+K(a.kwh)+' kWh y los remarcadores suman '+K(r.kwhRemarcadores)+'.';
       /* Si no se sabe si la casa principal tiene remarcador, lo primero es ofrecerle la diferencia. */
       function op(v,titulo,nota,si){return '<label class="op"><input type="radio" name="rep" value="'+v+'"'+(si?' checked':'')+'><span><strong>'+titulo+'</strong><small>'+nota+'</small></span></label>'}
       caja.innerHTML=(t?'':op('principal','De la casa principal, que no tiene remarcador','Paga los '+kwh+' kWh y su parte de los servicios comunes.'+(datos.pausa?'':' Queda así para los meses siguientes.'),true))+
-        (ms.length>1?op('todos','Todos, en partes iguales','+'+K(r.sinRegistrar/ms.length)+' kWh a cada uno.',t)+op('elegir','Elegir a quién','Uno o varios.')+
+        (ms.length>1?op('todos','Todos, en partes iguales',sig+K(dif/ms.length)+' kWh a cada uno.',t)+op('elegir','Elegir a quién','Uno o varios.')+
           '<div id="entre" hidden>'+ms.map(function(o){return '<label><input type="checkbox" name="quien" value="'+esc(o.id)+'"><strong>'+esc(o.nombre)+'</strong><small></small></label>'}).join('')+'</div>'
-          :op('todos','A '+esc(ms[0].nombre),'+'+kwh+' kWh.',t));
+          :op('todos','A '+esc(ms[0].nombre),sig+kwh+' kWh.',t));
       var qs=[].slice.call(caja.querySelectorAll('[name=quien]'));
       qs.forEach(function(q){q.onchange=function(){
         var n=qs.filter(function(x){return x.checked}).length;
-        qs.forEach(function(x){x.parentNode.querySelector('small').textContent=x.checked?'+'+K(r.sinRegistrar/n)+' kWh':''});
+        qs.forEach(function(x){x.parentNode.querySelector('small').textContent=x.checked?sig+K(dif/n)+' kWh':''});
         $('repError').textContent='';
       }});
       $('repError').textContent='';
@@ -818,10 +820,12 @@ var APP_NAME=document.title,APP_VERSION='2.9';
         else{
           var ids=qs.filter(function(q){return q.checked}).map(function(q){return q.value});
           if(m==='elegir'&&!ids.length){$('repError').textContent='Marca al menos uno.';return}
-          a.reparto={a:m==='todos'||ids.length===qs.length?'todos':ids,kwh:r.sinRegistrar};
+          var van=m==='todos'?ms:ms.filter(function(o){return ids.indexOf(o.id)>=0}),corto=sobra&&van.find(function(o){return o.consumo<dif/van.length});
+          if(corto){$('repError').textContent=corto.nombre+' consumió '+K(corto.consumo)+' kWh: no alcanza para descontarle '+K(dif/van.length)+'.';return}
+          a.reparto={a:sobra&&ms.length===1?[ms[0].id]:m==='todos'||ids.length===qs.length?'todos':ids,kwh:r.sinRegistrar};
         }
         guardar();$('dlgReparto').close();pintarResultado();scrollTo(0,0);
-        if(a.principal)avisar('La casa principal paga la diferencia');
+        if(a.principal&&!sobra)avisar('La casa principal paga la diferencia');
       };
       $('dlgReparto').showModal();
     };

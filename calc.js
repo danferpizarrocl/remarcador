@@ -61,22 +61,20 @@
       }
       r.medidores.push(o);
     });
-    if(m.principal&&r.boletaLista&&!r.falta.length){
-      var suma=limpio(r.medidores.reduce(function(s,o){return s+o.consumo},0));
-      if(suma>m.kwh)r.errores.push('Los remarcadores suman '+kwh(suma)+' kWh, más que los '+kwh(m.kwh)+' de la boleta. Revisa las lecturas.');
-    }
     r.completo=!r.falta.length&&!r.errores.length;
     if(!r.completo)return r;
 
     r.kwhRemarcadores=limpio(r.medidores.reduce(function(s,o){return s+o.consumo},0)); /* C23 */
     r.sinRegistrar=limpio(m.kwh-r.kwhRemarcadores)||0;
-    /* La casa principal no tiene remarcador: consume lo que queda de la boleta. */
+    /* La casa principal no tiene remarcador: consume lo que queda de la boleta. Si los remarcadores la superan, no le queda nada y sobra la diferencia. */
     if(m.principal){
-      r.medidores.push({id:'principal',principal:true,nombre:'Casa principal',consumo:r.sinRegistrar});
-      r.sinRegistrar=0;
+      r.medidores.push({id:'principal',principal:true,nombre:'Casa principal',consumo:Math.max(0,r.sinRegistrar)});
+      r.sinRegistrar=Math.min(0,r.sinRegistrar);
     }
     /* El reparto vale solo para la diferencia con que se autorizó: si cambia una lectura, hay que decidir de nuevo. */
-    var p=m.reparto,a=p&&r.sinRegistrar>0&&p.kwh===r.sinRegistrar?(p.a==='todos'?r.medidores:r.medidores.filter(function(o){return [].concat(p.a).indexOf(o.id)>=0})):[];
+    var p=m.reparto,a=p&&r.sinRegistrar&&p.kwh===r.sinRegistrar?(p.a==='todos'?r.medidores.filter(function(o){return !o.principal}):r.medidores.filter(function(o){return [].concat(p.a).indexOf(o.id)>=0})):[];
+    /* Si los remarcadores suman más que la boleta, la parte es un descuento; nadie puede quedar bajo cero. */
+    if(a.some(function(o){return o.consumo+r.sinRegistrar/a.length<0}))a=[];
     a.forEach(function(o){o.extra=r.sinRegistrar/a.length});
     r.repartido=a.length>0;r.repartidoA=r.repartido&&p.a!=='todos'?a.map(function(o){return o.nombre}):null;
 

@@ -94,7 +94,7 @@
       linea(x,y);
       nombre(x,o.nombre,y+72,44,700,600);
       monto(x,P(o.total),y+76,54,marca(r,o));
-      texto(x,(o.principal?'Resto de la boleta  =  ':'Lectura '+K(o.anterior)+' → '+K(o.actual)+'  =  ')+K(o.consumo)+' kWh'+(o.extra?'  +  '+K(o.extra)+' repartidos':''),M,y+126,32,400,GRIS,W-2*M);
+      texto(x,(o.principal?'Resto de la boleta  =  ':'Lectura '+K(o.anterior)+' → '+K(o.actual)+'  =  ')+K(o.consumo)+' kWh'+(o.extra?(o.extra<0?'  −  '+K(-o.extra)+' descontados':'  +  '+K(o.extra)+' repartidos'):''),M,y+126,32,400,GRIS,W-2*M);
       texto(x,'Consumo '+P(o.pagoKwh)+'  +  servicios comunes '+P(o.comunes),M,y+174,32,400,GRIS,W-2*M);
       y+=216;
     });
@@ -104,10 +104,14 @@
     texto(x,e.texto,M,y+124,34,600,e.ok?'#0B6B4F':'#B3261E',W-2*M);
     return l.c;
   }
+  function filaExtra(o){
+    var K=Calc.kwh;
+    return !o.extra?[]:o.extra<0?[['Descuento','−'+K(-o.extra)+' kWh']]:[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']];
+  }
   function individual(d,r,o,nombreApp,mes,periodo){
     var P=Calc.pesos,K=Calc.kwh,l=lienzo(970+(o.extra?76:0)-(o.principal?152:0)+(periodo?76:0),nombreApp,o.nombre,mes),x=l.x,y=266;
     (periodo?[['Período',periodo]]:[]).concat(o.principal?[]:[['Lectura anterior',K(o.anterior)],['Lectura actual',K(o.actual)]],[['Consumo',K(o.consumo)+' kWh']],
-     o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],[['Costo por kWh',P(r.costoKwh,2)],
+     filaExtra(o),[['Costo por kWh',P(r.costoKwh,2)],
      ['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)]]).forEach(function(f){fila(x,y,f[0],f[1],42);y+=76});
     linea(x,y-18);
     var top=marca(r,o),tam=112;x.font='800 '+tam+'px '+F;
@@ -123,5 +127,5 @@
     if(r.faltaKwh)p.push(K(Math.abs(r.faltaKwh))+' kWh');
     return {ok:false,texto:(falta>0?'Faltan ':'Sobran ')+p.join(' y ')+' respecto de la boleta'};
   }
-  root.Imagen={preparar:preparar,general:general,individual:individual,estado:estado,mayor:mayor,menor:menor,marca:marca};
+  root.Imagen={preparar:preparar,general:general,individual:individual,estado:estado,mayor:mayor,menor:menor,filaExtra:filaExtra,marca:marca};
 })(this);
