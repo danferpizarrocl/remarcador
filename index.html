@@ -82,11 +82,13 @@
     <div id="boletaGuardada" hidden><span>La boleta se borra sola al guardar el mes.</span><button type="button" id="borrarBoleta">Borrar boleta</button></div>
     <p class="nota centro" id="oAMano">o complétala a mano</p>
     <div class="tarjeta" id="boletaMes">
-      <label class="campo" id="campoCliente"><span><svg class="ic" aria-hidden="true"><use href="#i-boleta"/></svg>N° de cliente</span><small id="notaCliente">Opcional. Te aviso si la boleta es de otra casa.</small>
+      <dl class="corta" id="clienteFijo" hidden><div><dt>N° de cliente</dt><dd id="cortaCliente"></dd></div></dl>
+      <label class="campo" id="campoCliente"><span><svg class="ic" aria-hidden="true"><use href="#i-boleta"/></svg>N° de cliente</span><small>Opcional. Te aviso si la boleta es de otra casa.</small>
         <input id="cliente" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Está en la boleta"></label>
-      <dl id="boletaCorta" hidden><div><dt>Consumidos</dt><dd id="cortaKwh"></dd></div><div><dt>Total a pagar</dt><dd id="cortaTotal"></dd></div></dl>
+      <dl class="corta dos" id="boletaCorta" hidden><div><dt>Consumidos</dt><dd id="cortaKwh"></dd></div><div><dt>Total a pagar</dt><dd id="cortaTotal"></dd></div></dl>
+      <p class="viene" id="notaBloqueo" hidden><span></span><button type="button" id="corregirBoleta">Corregir</button></p>
       <button type="button" class="btn sec" id="plegarBoleta" aria-controls="boletaDatos" hidden></button>
-      <div id="boletaDatos">
+      <fieldset id="boletaDatos">
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-rayo"/></svg>kWh consumidos</span><small>Sale entre paréntesis en el detalle de la cuenta, junto a "Electricidad consumida".</small>
         <input id="kwh" data-t="kwh" inputmode="decimal" autocomplete="off" placeholder="0"></label>
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-peso"/></svg>Costo de la electricidad ($)</span><small>El monto de "Electricidad consumida".</small>
@@ -101,7 +103,7 @@
       <p class="nota">Para lo que viene a veces en la boleta, como un subsidio o un saldo anterior.</p>
       <dl class="datos" id="resBoleta"></dl>
       <p class="estado" id="resDetalle" role="status"></p>
-      </div>
+      </fieldset>
     </div>
 
     </div><div>
