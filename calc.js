@@ -12,8 +12,9 @@
   /* Evita restos de decimales binarios (0,1+0,2) al comparar kWh. */
   function limpio(n){return Math.round(n*1e6)/1e6}
 
+  /* guardado = mes del historial: se muestra tal como se guardó, sin exigir el detalle (obligatorio desde la 0.2). */
   /* m = {kwh, elec, total, cargos:{}, medidores:[{id,nombre,anterior,actual}]} ; vacío = null */
-  function calcular(m){
+  function calcular(m,guardado){
     var r={falta:[],errores:[],completo:false,medidores:[]},n=m.medidores.length;
     if(!esNum(m.kwh))r.falta.push('kWh de la boleta');
     else if(m.kwh<=0)r.errores.push('Los kWh de la boleta deben ser mayores que 0.');
@@ -27,9 +28,14 @@
     if(esNum(m.elec)&&m.kwh>0)r.costoKwh=m.elec/m.kwh; /* C6 = B6/A6 */
 
     var c=m.cargos||{};
-    r.hayDetalle=CARGOS.some(function(x){return esNum(c[x.id])&&c[x.id]!==0});
+    r.cargosFaltan=CARGOS.filter(function(x){return !esNum(c[x.id])});
     r.detalle=CARGOS.reduce(function(s,x){return s+(x.resta?-1:1)*(c[x.id]||0)},0); /* F11 */
-    r.detalleDif=esNum(r.comunes)?r.comunes-r.detalle:null;
+    r.detalleDif=esNum(r.comunes)&&!r.cargosFaltan.length?Math.round(r.comunes-r.detalle):null;
+    if(!guardado){
+      r.cargosFaltan.forEach(function(x){r.falta.push(x.label+' (0 si no viene en la boleta)')});
+      if(r.detalleDif&&r.comunes>=0)r.errores.push('El detalle suma '+pesos(r.detalle)+' y los servicios comunes son '+pesos(r.comunes)+
+        ': hay '+pesos(Math.abs(r.detalleDif))+' de diferencia. Deben cuadrar para hacer la división.');
+    }
 
     m.medidores.forEach(function(x){
       var o={id:x.id,nombre:x.nombre,anterior:x.anterior,actual:x.actual};

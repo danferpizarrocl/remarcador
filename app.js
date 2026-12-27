@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='0.1';
+var APP_NAME=document.title,APP_VERSION='0.2';
 (function(){
   'use strict';
   var CLAVE='remarcador.datos',MIN=2,$=function(id){return document.getElementById(id)};
@@ -54,7 +54,7 @@ var APP_NAME=document.title,APP_VERSION='0.1';
     conectar($('kwh'),a,'kwh','kwh');conectar($('elec'),a,'elec','pesos');conectar($('total'),a,'total','pesos');
     $('cargos').innerHTML=Calc.CARGOS.map(function(c){
       return '<label class="campo"><span>'+c.label+' ($)</span>'+(c.ayuda?'<small>'+c.ayuda+'</small>':'')+
-        '<input data-c="'+c.id+'" inputmode="numeric" autocomplete="off" placeholder="$0"></label>'}).join('');
+        '<input data-c="'+c.id+'" inputmode="numeric" autocomplete="off" placeholder="0 si no viene"></label>'}).join('');
     $('cargos').querySelectorAll('input').forEach(function(i){conectar(i,a.cargos,i.dataset.c,'pesos')});
     pintarMedidores();
   }
@@ -83,11 +83,13 @@ var APP_NAME=document.title,APP_VERSION='0.1';
     if(r.comunes!=null&&r.comunes>=0){f.push(['Servicios comunes',P(r.comunes)]);f.push(['Cada uno (entre '+a.medidores.length+')',P(r.comunesCadaUno)])}
     $('resBoleta').innerHTML=filasHtml(f);
     var e=$('resDetalle');
-    if(!r.hayDetalle||r.detalleDif==null){e.textContent='';e.className='estado'}
+    var nF=r.cargosFaltan.length;
+    if(r.comunes==null||r.comunes<0||nF===Calc.CARGOS.length){e.textContent='';e.className='estado'}
+    else if(nF){e.className='estado';e.textContent='Detalle: '+(nF===1?'falta 1 cargo':'faltan '+nF+' cargos')+' por llenar.'}
     else{
-      var ok=Math.round(r.detalleDif)===0;e.className='estado '+(ok?'ok':'mal');
-      e.textContent=ok?'El detalle suma '+P(r.detalle)+' y calza con los servicios comunes: OK 👍'
-        :'El detalle suma '+P(r.detalle)+' y los servicios comunes son '+P(r.comunes)+': diferencia de '+P(Math.abs(r.detalleDif))+'.';
+      var ok=r.detalleDif===0;e.className='estado '+(ok?'ok':'mal');
+      e.textContent=ok?'El detalle suma '+P(r.detalle)+' y cuadra con los servicios comunes: OK 👍'
+        :'El detalle suma '+P(r.detalle)+' y los servicios comunes son '+P(r.comunes)+': hay '+P(Math.abs(r.detalleDif))+' de diferencia. Deben cuadrar.';
     }
     document.querySelectorAll('#medidores .tarjeta').forEach(function(t,i){
       var o=r.medidores[i],s=t.querySelector('.estado');
@@ -168,7 +170,7 @@ var APP_NAME=document.title,APP_VERSION='0.1';
   function pintarHistorial(){
     var v=$('v-historial'),h=datos.historial.find(function(x){return x.mes===abierto});
     if(h){
-      var r=Calc.calcular(h);
+      var r=Calc.calcular(h,true);
       v.innerHTML='<h2>'+mesTexto(h.mes)+'</h2>'+resultadoHtml(h,r)+'<button class="btn sec" id="atras">Volver al historial</button><button class="btn borrar" id="borrar">Borrar este mes</button>';
       conectarImagenes(v,h,r);
       $('atras').onclick=function(){abierto=null;ir('historial')};
@@ -181,6 +183,20 @@ var APP_NAME=document.title,APP_VERSION='0.1';
       :'<p class="nota">Aquí aparecerán los meses que guardes desde Resultado.</p>');
     v.querySelectorAll('[data-mes]').forEach(function(b){b.onclick=function(){abierto=b.dataset.mes;ir('historial')}});
   }
+
+  /* ---------- Modo claro / oscuro ---------- */
+  var raiz=document.documentElement,sis=matchMedia('(prefers-color-scheme:dark)');
+  function esOscuro(){return raiz.dataset.tema?raiz.dataset.tema==='oscuro':sis.matches}
+  function pintarTema(){
+    var o=esOscuro(),b=$('tema');b.classList.toggle('oscuro',o);
+    b.setAttribute('aria-label',o?'Cambiar a modo claro':'Cambiar a modo oscuro');b.title=b.getAttribute('aria-label');
+  }
+  $('tema').onclick=function(){
+    raiz.dataset.tema=esOscuro()?'claro':'oscuro';
+    try{localStorage.setItem('remarcador.tema',raiz.dataset.tema)}catch(e){}
+    pintarTema();
+  };
+  sis.addEventListener('change',pintarTema);pintarTema();
 
   /* ---------- Navegación e inicio ---------- */
   function ir(v){

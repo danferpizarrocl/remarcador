@@ -10,6 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem("remarcador.tema");if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
 </head>
 <body>
 <div class="splash" id="splash" aria-hidden="true">
@@ -21,6 +22,10 @@
 <header>
   <img src="icon.svg" alt="" width="52" height="52">
   <div><h1 data-nombre></h1><p data-version></p></div>
+  <button id="tema" type="button">
+    <svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+    <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>
+  </button>
 </header>
 
 <main>
@@ -35,15 +40,12 @@
         <input id="elec" data-t="pesos" inputmode="numeric" autocomplete="off" placeholder="$0"></label>
       <label class="campo"><span>Total a pagar de la boleta ($)</span>
         <input id="total" data-t="pesos" inputmode="numeric" autocomplete="off" placeholder="$0"></label>
-      <dl class="datos" id="resBoleta"></dl>
-    </div>
-
-    <details class="tarjeta" id="detalle">
-      <summary>Detalle de servicios comunes <em>opcional</em></summary>
-      <p class="nota">Sirve para comprobar que los cargos de la boleta calzan. No cambia lo que paga cada uno. Si un cargo no aparece, déjalo vacío.</p>
+      <h3>Detalle de servicios comunes</h3>
+      <p class="nota">Cópialo de la boleta. Si un cargo no viene, escribe 0. Debe sumar lo mismo que los servicios comunes.</p>
       <div id="cargos"></div>
+      <dl class="datos" id="resBoleta"></dl>
       <p class="estado" id="resDetalle" role="status"></p>
-    </details>
+    </div>
 
     <h2>Remarcadores</h2>
     <div id="medidores"></div>
