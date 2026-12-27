@@ -161,15 +161,27 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .preg{margin:0;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
 .valor{font-size:38px;font-weight:800;line-height:1.2;margin:2px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .valor small{display:block;font-size:17px;font-weight:600;color:var(--muted)}
-.mini{display:block;position:relative;width:min(100%,260px);margin:0 auto;padding:0;border:1px solid var(--muted);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}
-.mini canvas{display:block;width:100%;height:210px}
-.mini span{position:absolute;inset:auto 0 0;background:#12263FE6;color:#fff;font:600 14px system-ui,Roboto,sans-serif;padding:9px}
+.mini{display:block;position:relative;max-width:100%;margin:0 auto 14px;padding:0;border:1px solid var(--muted);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}
+.mini canvas{display:block;width:100%}
+#dlgBoleta:has(.mini){width:min(92vw,700px)}
+.mini span{display:block;background:#12263F;color:#fff;font:600 14px system-ui,Roboto,sans-serif;padding:9px}
 .par.pie{margin-top:12px}
 .tic{width:88px;height:88px;border-radius:50%;background:#0B6B4F;margin:14px auto;display:grid;place-items:center}
 .tic svg{width:54px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#revCosto,#revLecturas{margin:8px 0 14px;padding:4px 14px;border:1px solid var(--line);border-radius:12px}
+#revCosto dt,#revLecturas dt{min-width:0}
+#revCosto dd,#revLecturas dd{font-size:19px}
 .valores{margin:12px 0 0}
 .valores button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:400 16px system-ui,Roboto,sans-serif;text-align:left;cursor:pointer}
 .valores b{white-space:nowrap}
+.fijo{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:4px 16px 16px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:12px}
+.fijo .btn{white-space:nowrap;padding-inline:14px}
+.fijo #revSi{order:1}
+@media(max-width:380px){.fijo .btn svg{display:none}}
+.valores .sub{margin:12px 0 4px;font-weight:700}
+.valores span{min-width:0;overflow-wrap:anywhere}
+details{margin-top:6px}
+summary{padding:12px 0;color:var(--muted);font-size:15px;cursor:pointer}
 #dlgCompleta{width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;overflow:hidden}
 #dlgCompleta[open]{display:flex;flex-direction:column}
 .barraVer{display:flex;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}

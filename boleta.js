@@ -70,13 +70,14 @@
         var resto=plano(l.slice(i).map(function(x){return x.str}).join(' ')).match(new RegExp(q[2]+'\\s+[^k]*kwh\\s+(\\d{1,4})\\s+[\\d.,]+ ?kwh'));
         var id=null,j=i;
         for(;j>=0&&!id;j--)id=(j===i?plano(l[j].str).split(q[2])[0]:l[j].str).match(/(^|\s)(\d{5,12})(\s|$)/);
+        var de=id&&plano(l.slice(j+1,i+1).map(function(x){return x.str}).join(' ')).match(/\b(empresa|cliente|particular)\b/);
         usados.push(a);
-        hay[q[2]].push({v:num(m[1]),id:id&&id[2],cte:resto?+resto[1]:1,p:n,y:a.y,l:l.slice(id?j+1:i,k).map(function(x){return x.caja}).filter(Boolean)});
+        hay[q[2]].push({v:num(m[1]),id:id&&id[2],de:de?de[1]:null,cte:resto?+resto[1]:1,p:n,y:a.y,l:l.slice(id?j+1:i,k).map(function(x){return x.caja}).filter(Boolean)});
       });
     });
     var c=hay.actual[0],b=hay.anterior[0];
     if(hay.actual.length!==1||hay.anterior.length!==1||c.p!==b.p||c.v==null||b.v==null)return null;
-    return {m:{n:c.id||null,anterior:b.v,actual:c.v,cte:c.cte||1},en:{p:c.p,l:[c.l,b.l].filter(function(x){return x.length})}};
+    return {m:{n:c.id||null,anterior:b.v,actual:c.v,cte:c.cte||1,de:c.de},en:{p:c.p,l:[c.l,b.l].filter(function(x){return x.length})}};
   }
   /* N° de cliente. En las de CGE la etiqueta es un dibujo: es el número suelto que se repite y que además va dentro del código de barras. Si hay dudas queda en null. */
   function buscarCliente(paginas,texto){

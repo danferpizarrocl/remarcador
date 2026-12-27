@@ -70,7 +70,9 @@
   }
   /* Miniatura: la zona del detalle, cortada al alto pedido. */
   function mini(cv,img,zona){
-    var w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,3),m=(zona.x1-zona.x0)*.03,e=w/(zona.x1-zona.x0+2*m);
+    /* El detalle completo, tan grande como quepa sin sacar los botones de la pantalla. El rótulo va debajo. */
+    var m=(zona.x1-zona.x0)*.03,an=zona.x1-zona.x0+2*m,al=zona.y1-zona.y0+2*m,caja=cv.parentNode,w=Math.floor(Math.min(caja.parentNode.clientWidth-2,Math.max(innerHeight-380,170)*an/al)),h=Math.round(w*al/an),d=Math.min(devicePixelRatio||1,3),e=w/an;
+    caja.style.width=w+2+'px';cv.style.height=h+'px';
     cv.width=w*d;cv.height=h*d;
     var x=cv.getContext('2d');x.scale(d,d);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';
     x.drawImage(img,-(zona.x0-m)*e,-(zona.y0-m)*e,img.width*e,img.height*e);
