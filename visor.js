@@ -16,17 +16,18 @@
   }
   function crear(){
     var cv=document.createElement('canvas'),x=cv.getContext('2d'),est=null,raf=0,W,H,D;
-    function dibujar(img,v,lineas,a){
+    function dibujar(img,v,lineas,a,modo){
       x.setTransform(D,0,0,D,0,0);x.fillStyle='#E4E7EB';x.fillRect(0,0,W,H);
       x.imageSmoothingQuality='high';
       x.drawImage(img,W/2-v.cx*v.e,H/2-v.cy*v.e,img.width*v.e,img.height*v.e);
       if(!lineas||!a)return;
       var px=function(c){return {x:W/2+(c.x0-v.cx)*v.e,y:H/2+(c.y0-v.cy)*v.e,w:(c.x1-c.x0)*v.e,h:(c.y1-c.y0)*v.e}};
-      var m=lineas.map(function(l){var p=px(unir(l));return {x:p.x-5,y:p.y-4,w:p.w+10,h:p.h+8}});
+      var m=lineas.map(function(l){var p=px(unir(l));return modo?{x:p.x-4,y:p.y-1.5,w:p.w+8,h:p.h+3}:{x:p.x-5,y:p.y-4,w:p.w+10,h:p.h+8}});
       /* Marcos que se pisan: uno solo que los abarca. */
+      var cerca=modo?0:3;
       for(var i=0;i<m.length;i++)for(var j=i+1;j<m.length;j++){
         var p=m[i],q=m[j];
-        if(p.x<q.x+q.w+3&&q.x<p.x+p.w+3&&p.y<q.y+q.h+3&&q.y<p.y+p.h+3){
+        if(p.x<q.x+q.w+cerca&&q.x<p.x+p.w+cerca&&p.y<q.y+q.h+cerca&&q.y<p.y+p.h+cerca){
           var x0=Math.min(p.x,q.x),y0=Math.min(p.y,q.y);
           m[i]={x:x0,y:y0,w:Math.max(p.x+p.w,q.x+q.w)-x0,h:Math.max(p.y+p.h,q.y+q.h)-y0};m.splice(j,1);i=-1;break;
         }
@@ -34,6 +35,7 @@
       x.globalAlpha=a;x.beginPath();x.rect(0,0,W,H);m.forEach(function(p){redondo(x,p.x,p.y,p.w,p.h,6)});
       x.fillStyle='rgba(18,38,63,.32)';x.fill('evenodd');
       x.strokeStyle=COLOR;x.lineWidth=3;x.beginPath();m.forEach(function(p){redondo(x,p.x,p.y,p.w,p.h,6)});x.stroke();
+      if(modo){x.globalAlpha=1;return}
       /* Lupa */
       var LW=W-24,gs=lineas.map(grupos),f=Infinity;
       gs.forEach(function(g){
@@ -62,18 +64,19 @@
       x.globalAlpha=1;
     }
     /* zona = lo que se ve a lo ancho; sin líneas, se muestra la zona completa. */
-    function ir(img,zona,lineas){
+    /* modo: 'marcos' marca sin lupa y se acerca a lo marcado; 'todo' marca sin lupa y deja ver la zona completa. */
+    function ir(img,zona,lineas,modo){
       cancelAnimationFrame(raf);
       W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,3);cv.width=W*D;cv.height=H*D;
       var e=(W-20)/(zona.x1-zona.x0),v;
-      if(lineas){var u=unir([].concat.apply([],lineas));v={e:e,cx:(zona.x0+zona.x1)/2,cy:(u.y0+u.y1)/2+H*.17/e}}
+      if(lineas&&modo!=='todo'){var u=unir([].concat.apply([],lineas));if(modo)e=Math.min(e,(H-24)/(u.y1-u.y0));v={e:e,cx:(zona.x0+zona.x1)/2,cy:(u.y0+u.y1)/2+(modo?0:H*.17/e)}}
       else{e=Math.min(e,(H-16)/(zona.y1-zona.y0));v={e:e,cx:(zona.x0+zona.x1)/2,cy:(zona.y0+zona.y1)/2}}
       var de=est&&est.img===img?est.v:null;est={img:img,v:v};
-      if(!de||matchMedia('(prefers-reduced-motion:reduce)').matches){dibujar(img,v,lineas,1);return}
+      if(!de||matchMedia('(prefers-reduced-motion:reduce)').matches){dibujar(img,v,lineas,1,modo);return}
       var t0=performance.now();
       (function paso(t){
         var p=Math.min(1,Math.max(0,(t-t0)/420)),s=p*p*(3-2*p),a=Math.min(1,Math.max(0,(t-t0-420)/160));
-        dibujar(img,{e:de.e*Math.pow(v.e/de.e,s),cx:de.cx+(v.cx-de.cx)*s,cy:de.cy+(v.cy-de.cy)*s},lineas,a);
+        dibujar(img,{e:de.e*Math.pow(v.e/de.e,s),cx:de.cx+(v.cx-de.cx)*s,cy:de.cy+(v.cy-de.cy)*s},lineas,a,modo);
         if(a<1)raf=requestAnimationFrame(paso);
       })(t0);
     }
