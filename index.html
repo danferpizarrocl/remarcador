@@ -54,7 +54,7 @@
 
 <header>
   <img src="icon.svg" alt="" width="52" height="52">
-  <div><h1 data-nombre></h1><p data-version></p></div>
+  <div><h1 data-nombre></h1><p data-version></p><p id="hogarActual"></p></div>
   <button id="ajustes" type="button" aria-label="Ajustes" title="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
   <button id="tema" type="button">
     <svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
@@ -63,7 +63,6 @@
 </header>
 
 <main>
-  <div id="barraCasa"><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg><b id="hogarActual"></b><button type="button" id="cambiarCasa"></button></div>
   <div id="banda" role="status" hidden><p></p><button type="button"></button></div>
   <section id="v-casas" hidden></section>
   <section id="v-mes">
@@ -107,6 +106,7 @@
 </main>
 
 <nav aria-label="Secciones">
+  <button data-ir="casas"><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg>Casas</button>
   <button data-ir="mes"><svg class="ic" aria-hidden="true"><use href="#i-mes"/></svg>Mes</button>
   <button data-ir="resultado"><svg class="ic" aria-hidden="true"><use href="#i-resultado"/></svg>Resultado</button>
   <button data-ir="historial"><svg class="ic" aria-hidden="true"><use href="#i-historial"/></svg>Historial</button>

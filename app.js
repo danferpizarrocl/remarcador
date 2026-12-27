@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='0.8';
+var APP_NAME=document.title,APP_VERSION='0.9';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -565,11 +565,7 @@ var APP_NAME=document.title,APP_VERSION='0.8';
 
   /* ---------- Hogares y ajustes ---------- */
   function mesDe(d){return mesTexto(d.mes)+(simulando?' · Simulación':todo.hogares.length>1?' · '+datos.nombre:'')}
-  function pintarHogarActual(){
-    $('hogarActual').textContent=datos.nombre;
-    $('cambiarCasa').textContent=todo.hogares.length>1?'Cambiar de casa':'Agregar casa';$('cambiarCasa').hidden=simulando;
-  }
-  $('cambiarCasa').onclick=function(){if(todo.hogares.length>1)ir('casas');else pedirHogar()};
+  function pintarHogarActual(){$('hogarActual').textContent=datos.nombre}
   function usarHogar(h){
     datos=h;todo.activo=h.id;abierto=null;guardar();pintarHogarActual();pintarMes();
   }
@@ -610,11 +606,13 @@ var APP_NAME=document.title,APP_VERSION='0.8';
     var v=$('v-casas');
     v.innerHTML='<h2>'+ic('casa')+'¿Qué casa quieres ver?</h2>'+todo.hogares.map(function(h){
       var a=h.pausa||h.actual,e=estadoMes(h);
-      return '<button type="button" class="casaG" data-h="'+esc(h.id)+'">'+Instalacion.dibujar([],a.medidores.map(function(){return {}}).concat(a.principal?[{p:true}]:[]),true)+
-        '<span><b>'+esc(h.nombre)+'</b><small>'+cantidadTexto(a)+'</small><em'+(e.ok?' class="ok"':'')+'>'+e.t+'</em></span></button>'}).join('')+
+      return '<div class="casaT'+(h===datos?' activa':'')+'"><button type="button" class="casaG"'+(h===datos?' aria-current="true"':'')+' data-h="'+esc(h.id)+'">'+Instalacion.dibujar([],a.medidores.map(function(){return {}}).concat(a.principal?[{p:true}]:[]),true)+
+        '<span><b>'+esc(h.nombre)+'</b><small>'+cantidadTexto(a)+'</small><em'+(e.ok?' class="ok"':'')+'>'+e.t+'</em></span>'+(h===datos?ic('listo'):'')+'</button><button type="button" class="quitar" data-e="'+esc(h.id)+'" aria-label="Eliminar '+esc(h.nombre)+'">'+ic('basura')+'Eliminar</button></div>'}).join('')+
       '<button class="btn sec" id="agregarHogar">'+ic('mas')+'Agregar casa</button>';
     v.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){
       usarHogar(todo.hogares.find(function(x){return x.id===b.dataset.h}));ir('mes')}});
+    v.querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){
+      pedirEliminar(todo.hogares.find(function(x){return x.id===b.dataset.e}))}});
     $('agregarHogar').onclick=pedirHogar;
   }
 
@@ -628,8 +626,8 @@ var APP_NAME=document.title,APP_VERSION='0.8';
     }catch(e){}
   }
   function mesesTexto(k){return k===1?'1 mes guardado':k+' meses guardados'}
-  function pedirEliminar(){
-    var h=datos,d=$('dlgEliminar'),k=h.historial.length,limpio=function(t){return t.trim().replace(/\s+/g,' ').toLowerCase()};
+  function pedirEliminar(h){
+    var d=$('dlgEliminar'),k=h.historial.length,limpio=function(t){return t.trim().replace(/\s+/g,' ').toLowerCase()};
     d.classList.remove('final');
     $('elimCuerpo').innerHTML=ic('alerta').replace('class="ic"','class="ic alerta"')+'<h2 id="elimTitulo">Vas a eliminar '+esc(h.nombre)+'</h2><p>Se perderá para siempre:</p><ul><li>'+cantidadTexto(h.actual)+', con sus lecturas</li>'+
       (k?'<li>Todo el historial: '+mesesTexto(k)+'</li>':'')+'<li>La boleta de '+mesTexto(h.actual.mes).toLowerCase()+'</li></ul>'+
@@ -654,10 +652,11 @@ var APP_NAME=document.title,APP_VERSION='0.8';
       primera=true;datos=hogar('Mi hogar',2);todo={activo:datos.id,hogares:[datos]};abierto=null;
       pintarHogarActual();pintarMes();ir('mes');pedirHogar();avisar(nombre+' fue eliminada');return;
     }
-    todo.hogares.splice(i,1);todo.activo=todo.hogares[0].id;
-    if(!guardar()){todo.hogares.splice(i,0,h);todo.activo=h.id;return}
-    olvidarCopiaVieja(h);datos=todo.hogares[0];abierto=null;
-    pintarHogarActual();pintarMes();ir(quedan>1?'casas':'mes');avisar(nombre+' fue eliminada');
+    var antes=todo.activo;
+    todo.hogares.splice(i,1);if(h===datos)todo.activo=todo.hogares[0].id;
+    if(!guardar()){todo.hogares.splice(i,0,h);todo.activo=antes;return}
+    olvidarCopiaVieja(h);if(h===datos)datos=todo.hogares[0];abierto=null;
+    pintarHogarActual();pintarMes();ir('casas');avisar(nombre+' fue eliminada');
   }
   function borrarHistorial(){
     var k=datos.historial.length;
@@ -682,8 +681,7 @@ var APP_NAME=document.title,APP_VERSION='0.8';
       '<label class="interruptor"><input type="checkbox" id="principal"'+(a.principal?' checked':'')+'><span><strong>Hay una casa principal sin remarcador</strong><small>Paga los kWh que no marcan los remarcadores y su parte de los servicios comunes.</small></span></label></div>'+
       (simulando?'':'<div class="tarjeta"><h3>'+ic('boleta')+'Boleta</h3><label class="interruptor"><input type="checkbox" id="revObliga"'+(todo.revisionOpcional?'':' checked')+'><span><strong>Revisión obligatoria de la boleta</strong><small>Hay que confirmar cada dato, paso a paso, antes de usar un PDF o una foto. Vale para todas tus casas.</small></span></label></div>')+
       (simulando?'':'<div class="tarjeta"><h3>'+ic('simular')+'Simular</h3><p class="nota">Prueba un cálculo con números de ejemplo. No se guarda ni cambia tus datos.</p><button class="btn sec" id="simular">Empezar simulación</button></div>')+
-      (simulando?'':'<div class="tarjeta"><h3>'+ic('basura')+'Borrar datos</h3>'+(datos.historial.length?'<button class="btn borrar" id="borrarHistorial">Borrar solo el historial</button>':'')+
-        '<button class="btn borrar" id="borrarHogar">'+ic('basura')+'Eliminar esta casa</button></div>')+
+      (simulando||!datos.historial.length?'':'<div class="tarjeta"><h3>'+ic('basura')+'Borrar datos</h3><button class="btn borrar" id="borrarHistorial">Borrar solo el historial</button></div>')+
       '<button class="btn" id="volverMes">Volver a Mes</button>';
     var nh=$('nomHogar');nh.value=datos.nombre;
     nh.oninput=function(){datos.nombre=nh.value.trim()||'Mi hogar';guardar();pintarHogarActual()};
@@ -705,7 +703,6 @@ var APP_NAME=document.title,APP_VERSION='0.8';
     if($('revObliga'))$('revObliga').onchange=function(){if(this.checked)delete todo.revisionOpcional;else todo.revisionOpcional=true;guardar()};
     if($('simular'))$('simular').onclick=simular;
     if($('borrarHistorial'))$('borrarHistorial').onclick=borrarHistorial;
-    if($('borrarHogar'))$('borrarHogar').onclick=pedirEliminar;
     $('volverMes').onclick=function(){ir('mes')};
   }
   $('ajustes').onclick=function(){ir('ajustes')};
@@ -726,12 +723,14 @@ var APP_NAME=document.title,APP_VERSION='0.8';
 
   /* ---------- Navegación e inicio ---------- */
   function ir(v){
+    /* Las casas son datos reales: al ir a verlas, la simulación termina. */
+    if(v==='casas'&&simulando){simulando=false;usarHogar(todo.hogares.find(function(h){return h.id===todo.activo})||todo.hogares[0])}
     ['casas','mes','resultado','historial','ajustes'].forEach(function(x){$('v-'+x).hidden=x!==v});
     if(v==='ajustes')$('ajustes').setAttribute('aria-current','page');else $('ajustes').removeAttribute('aria-current');
     document.querySelectorAll('nav button').forEach(function(b){if(b.dataset.ir===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-    var c=v==='casas';
+    var c=v==='casas';$('hogarActual').hidden=c;
     pintarBanda();if(c)$('banda').hidden=true;
-    $('barraCasa').hidden=c||simulando;$('ajustes').hidden=c;document.querySelector('nav').hidden=c;$('tema').classList.toggle('solo',c);
+    $('ajustes').hidden=c;$('tema').classList.toggle('solo',c);
     if(c)pintarCasas();
     if(v==='mes')pintarMedidores();
     if(v==='ajustes')pintarAjustes();
