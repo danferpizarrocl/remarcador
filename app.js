@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.5';
+var APP_NAME=document.title,APP_VERSION='2.6';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -440,8 +440,8 @@ var APP_NAME=document.title,APP_VERSION='2.5';
     return '<p class="preg" id="revPregunta">¿La cuenta está bien? Toca un cobro para corregirlo.</p><div class="valores cuenta">'+
       '<p class="sub" data-s="cob">Cobros</p>'+mas.map(fila).join('')+linea('Subtotal',P(suma(mas)),' sub2')+
       (des.length?'<p class="sub" data-s="des">Descuentos</p>'+des.map(fila).join('')+linea('Total descuentos',(suma(des)?'−':'')+P(suma(des)),' sub2'):'')+
-      '<p class="sub" data-s="res">Resultado</p>'+linea('Servicios comunes',P(com))+(b.elec!=null?linea('Electricidad consumida',(b.elec<0?'':'+ ')+P(b.elec)):'')+
-      filaValor(tot,'Total a pagar',b.total==null?'Falta':P(b.total)).replace('<button','<button class="total"')+'</div>'+
+      '<p class="sub" data-s="res">Resultado</p>'+(des.length?linea('Subtotal de cobros',P(suma(mas)))+linea('Total descuentos',(suma(des)?'− ':'')+P(suma(des))):'')+linea('Servicios comunes',(des.length?'= ':'')+P(com),des.length?' igual':'')+(b.elec!=null?linea('Electricidad consumida',(b.elec<0?'':'+ ')+P(b.elec)):'')+
+      filaValor(tot,'Total a pagar',b.total==null?'Falta':(dif?'':'= ')+P(b.total)).replace('<button','<button class="total"')+'</div>'+
       (tiene?'<p class="estado '+(dif?'mal':'ok')+'" id="revCuenta">'+(dif?'La cuenta da '+P(com+b.elec)+' y la boleta dice '+P(b.total):'Igual que la boleta')+'</p>':'')+
       (no.length?'<details><summary>No aparecen en la boleta ('+no.length+')</summary><div class="valores">'+no.map(fila).join('')+'</div></details>':'');
   }
