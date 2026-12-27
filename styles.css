@@ -179,6 +179,9 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .linea.sub2{border-top:2px solid var(--muted);font-weight:700}
 .cuenta .sub,.cuenta .sub2 span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .linea.igual{border-top:2px solid var(--muted);font-weight:700}
+.cadaKwh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;padding:12px 14px;border-radius:12px;border:2px solid var(--marca);font-weight:700}
+.cadaKwh span{display:flex;align-items:center;gap:8px}
+.cadaKwh b{font-size:25px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cuenta .total{border-top:2px solid var(--fg);align-items:baseline;font-weight:700}
 .cuenta .total b{font-size:25px}
 .cuenta .viendo{color:var(--mal)}

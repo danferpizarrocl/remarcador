@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.6';
+var APP_NAME=document.title,APP_VERSION='2.7';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -602,7 +602,7 @@ var APP_NAME=document.title,APP_VERSION='2.6';
   function enOrden(r){return r.medidores.map(function(o,i){return {o:o,i:i}}).sort(function(x,y){return !!(y.o.principal||y.o.casa)-!!(x.o.principal||x.o.casa)||x.i-y.i})}
   function resultadoHtml(d,r,cierre){
     var e=Imagen.estado(r),top=Imagen.mayor(r);
-    return '<div class="tarjeta resumen"><div data-dibujo>'+planoDe(d,r)+'</div><div>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
+    return '<div class="tarjeta resumen"><div data-dibujo>'+planoDe(d,r)+'</div><div><p class="cadaKwh"><span>'+ic('rayo')+'Costo de cada kWh</span><b>'+P(r.costoKwh,2)+'</b></p>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],[d.principal?'Total repartido':'Total remarcadores',P(r.totalRemarcadores),1]]))+
       '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(r.sinRegistrar)+' kWh '+(!r.repartidoA?'repartidos en partes iguales':r.repartidoA.length===1?'asignados a '+r.repartidoA[0]:'repartidos en partes iguales entre '+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
       '<div data-reparto></div><div data-cierre></div><button class="btn'+(cierre?' sec':'')+'" data-compartir>'+ic('compartir')+'Compartir</button></div></div><div class="porCasa">'+
@@ -610,7 +610,7 @@ var APP_NAME=document.title,APP_VERSION='2.6';
         var o=q.o;
         return '<div class="tarjeta"><h3>'+ic(o.principal||o.casa?'casa':'medidor')+esc(o.nombre)+(o.casa&&o.nombre!=='Casa principal'?' (casa principal)':'')+'</h3>'+dl((o.principal?[]:[['Lecturas',K(o.anterior)+' → '+K(o.actual)]]).concat([[o.principal?'Consumo (resto de la boleta)':'Consumo',K(o.consumo)+' kWh']],
           o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],
-          [['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1,o===top]]))+'</div>'}).join('')+'</div>';
+          [['Costo de cada kWh',P(r.costoKwh,2)],['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1,o===top]]))+'</div>'}).join('')+'</div>';
   }
   /* ---------- Compartir: primero cómo, después qué ---------- */
   function nodosDe(r){var top=Imagen.mayor(r);return r.medidores.map(function(o){return {top:o===top,n:o.nombre,p:o.principal||o.casa,i2:o.casa,a:K(o.consumo+(o.extra||0))+' kWh',b:P(o.total)}})}
@@ -827,8 +827,8 @@ var APP_NAME=document.title,APP_VERSION='2.6';
       return;
     }
     v.innerHTML='<h2>'+ic('historial')+'Historial</h2>'+(datos.historial.length?'<div class="meses">'+datos.historial.map(function(x){
-      var top=Imagen.mayor(Calc.calcular(x,true));
-      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b>'+(top?'<span class="gasto">Gastó más: <strong>'+esc(top.nombre)+'</strong><i class="capsula">'+P(top.total)+'</i></span>':'')+'</button>'}).join('')+'</div>'
+      var rx=Calc.calcular(x,true),top=Imagen.mayor(rx);
+      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b>'+(rx.costoKwh!=null?'<span class="gasto">Cada kWh: <strong>'+P(rx.costoKwh,2)+'</strong></span>':'')+(top?'<span class="gasto">Gastó más: <strong>'+esc(top.nombre)+'</strong><i class="capsula">'+P(top.total)+'</i></span>':'')+'</button>'}).join('')+'</div>'
       :'<p class="nota">Aquí aparecerán los meses que guardes desde Resultado.</p>');
     v.querySelectorAll('[data-mes]').forEach(function(b){b.onclick=function(){abierto=b.dataset.mes;ir('historial')}});
   }
