@@ -33,6 +33,9 @@
     <label class="campo"><span>Mes de la boleta</span><input type="month" id="mes"></label>
 
     <h2>Boleta</h2>
+    <button class="btn" id="subir">Subir boleta en PDF</button>
+    <input type="file" id="archivoPdf" accept="application/pdf,.pdf" hidden>
+    <p class="nota centro">o complétala a mano</p>
     <div class="tarjeta">
       <label class="campo"><span>kWh consumidos</span><small>Sale entre paréntesis en el detalle de la cuenta, junto a "Electricidad consumida".</small>
         <input id="kwh" data-t="kwh" inputmode="decimal" autocomplete="off" placeholder="0"></label>
@@ -43,6 +46,9 @@
       <h3>Detalle de servicios comunes</h3>
       <p class="nota">Cópialo de la boleta. Si un cargo no viene, escribe 0. Debe sumar lo mismo que los servicios comunes.</p>
       <div id="cargos"></div>
+      <div id="otros"></div>
+      <button class="btn sec" id="agregarOtro">+ Agregar otro</button>
+      <p class="nota">Para lo que viene a veces en la boleta, como un subsidio o un saldo anterior.</p>
       <dl class="datos" id="resBoleta"></dl>
       <p class="estado" id="resDetalle" role="status"></p>
     </div>
@@ -68,6 +74,22 @@
   <button class="btn" id="compartir">Compartir</button>
   <button class="btn sec" id="cerrarImagen">Volver</button>
 </dialog>
+<dialog id="dlgBoleta" aria-labelledby="revTitulo">
+  <h2 id="revTitulo">Revisa tu boleta</h2>
+  <p class="nota">Esto encontré en el PDF. Toca un valor para corregirlo.</p>
+  <div id="revision"></div>
+  <p class="estado" id="revEstado" role="status"></p>
+  <p class="nota" id="revReemplaza">Reemplazará los datos de boleta que ya escribiste. Las lecturas no cambian.</p>
+  <button class="btn" id="usarBoleta">Usar estos datos</button>
+  <button class="btn sec" id="cancelarBoleta">Cancelar</button>
+</dialog>
+<dialog id="dlgReparto" aria-labelledby="repTitulo">
+  <h2 id="repTitulo"></h2>
+  <p class="nota">Antes revisa que las lecturas estén bien escritas.</p>
+  <div id="opcionesReparto"></div>
+  <button class="btn" id="repartir">Repartir</button>
+  <button class="btn sec" id="cancelarReparto">Cancelar</button>
+</dialog>
 <dialog id="dlgConfirma">
   <p id="confTexto"></p>
   <button class="btn" id="confSi"></button>
@@ -76,6 +98,7 @@
 <div id="aviso" role="status"></div>
 
 <script src="calc.js"></script>
+<script src="boleta.js"></script>
 <script src="imagen.js"></script>
 <script src="app.js"></script>
 </body>

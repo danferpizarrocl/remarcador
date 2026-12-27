@@ -12,8 +12,16 @@
   /* Evita restos de decimales binarios (0,1+0,2) al comparar kWh. */
   function limpio(n){return Math.round(n*1e6)/1e6}
 
+  /* F11, más los "Otros" que trae la boleta de vez en cuando (subsidio, saldo anterior…) */
+  function sumarDetalle(m){
+    var c=m.cargos||{};
+    return CARGOS.reduce(function(s,x){return s+(x.resta?-1:1)*(c[x.id]||0)},0)+
+      (m.otros||[]).reduce(function(s,x){return s+(x.resta?-1:1)*(x.monto||0)},0);
+  }
+
   /* guardado = mes del historial: se muestra tal como se guardó, sin exigir el detalle (obligatorio desde la 0.2). */
-  /* m = {kwh, elec, total, cargos:{}, medidores:[{id,nombre,anterior,actual}]} ; vacío = null */
+  /* m = {kwh, elec, total, cargos:{}, otros:[{nombre,monto,resta}], medidores:[{id,nombre,anterior,actual}],
+     reparto:{a:'todos'|id, kwh}} ; vacío = null */
   function calcular(m,guardado){
     var r={falta:[],errores:[],completo:false,medidores:[]},n=m.medidores.length;
     if(!esNum(m.kwh))r.falta.push('kWh de la boleta');
@@ -21,7 +29,6 @@
     if(!esNum(m.elec))r.falta.push('Costo de la electricidad');
     if(!esNum(m.total))r.falta.push('Total de la boleta');
     if(esNum(m.elec)&&esNum(m.total)){
-      if(m.total<m.elec)r.errores.push('El total de la boleta es menor que el costo de la electricidad.');
       r.comunes=m.total-m.elec;                       /* A11 = A8-B6 */
       r.comunesCadaUno=r.comunes/n;                   /* C11 = A11/B11 */
     }
@@ -29,11 +36,13 @@
 
     var c=m.cargos||{};
     r.cargosFaltan=CARGOS.filter(function(x){return !esNum(c[x.id])});
-    r.detalle=CARGOS.reduce(function(s,x){return s+(x.resta?-1:1)*(c[x.id]||0)},0); /* F11 */
-    r.detalleDif=esNum(r.comunes)&&!r.cargosFaltan.length?Math.round(r.comunes-r.detalle):null;
+    r.otrosFaltan=(m.otros||[]).filter(function(x){return !x.nombre||!esNum(x.monto)}).length;
+    r.detalle=sumarDetalle(m);
+    r.detalleDif=esNum(r.comunes)&&!r.cargosFaltan.length&&!r.otrosFaltan?Math.round(r.comunes-r.detalle):null;
     if(!guardado){
       r.cargosFaltan.forEach(function(x){r.falta.push(x.label+' (0 si no viene en la boleta)')});
-      if(r.detalleDif&&r.comunes>=0)r.errores.push('El detalle suma '+pesos(r.detalle)+' y los servicios comunes son '+pesos(r.comunes)+
+      if(r.otrosFaltan)r.falta.push('Nombre y monto en Otros');
+      if(r.detalleDif)r.errores.push('El detalle suma '+pesos(r.detalle)+' y los servicios comunes son '+pesos(r.comunes)+
         ': hay '+pesos(Math.abs(r.detalleDif))+' de diferencia. Deben cuadrar para hacer la división.');
     }
 
@@ -50,17 +59,22 @@
     r.completo=!r.falta.length&&!r.errores.length;
     if(!r.completo)return r;
 
-    r.totalRemarcadores=0;r.kwhRemarcadores=0;
+    r.kwhRemarcadores=limpio(r.medidores.reduce(function(s,o){return s+o.consumo},0)); /* C23 */
+    r.sinRegistrar=limpio(m.kwh-r.kwhRemarcadores)||0;
+    /* El reparto vale solo para la diferencia con que se autorizó: si cambia una lectura, hay que decidir de nuevo. */
+    var p=m.reparto,a=p&&r.sinRegistrar>0&&p.kwh===r.sinRegistrar?(p.a==='todos'?r.medidores:r.medidores.filter(function(o){return o.id===p.a})):[];
+    a.forEach(function(o){o.extra=r.sinRegistrar/a.length});
+    r.repartido=a.length>0;r.repartidoA=r.repartido&&p.a!=='todos'?a[0].nombre:null;
+
+    r.totalRemarcadores=0;
     r.medidores.forEach(function(o){
-      o.pagoKwh=o.consumo*r.costoKwh;                 /* C18 */
+      o.pagoKwh=(o.consumo+(o.extra||0))*r.costoKwh;  /* C18 */
       o.comunes=r.comunesCadaUno;                     /* C19 */
       o.total=o.pagoKwh+o.comunes;                    /* C20 */
       r.totalRemarcadores+=o.total;                   /* C22 */
-      r.kwhRemarcadores+=o.consumo;                   /* C23 */
     });
-    r.kwhRemarcadores=limpio(r.kwhRemarcadores);
     r.faltaPesos=Math.round(m.total-r.totalRemarcadores)||0; /* C25 */
-    r.faltaKwh=limpio(m.kwh-r.kwhRemarcadores)||0;    /* C26 */
+    r.faltaKwh=r.repartido?0:r.sinRegistrar;          /* C26 */
     return r;
   }
 
@@ -87,6 +101,6 @@
     var n=parseFloat(t);
     return isFinite(n)?Math.round(n*100)/100:null;
   }
-  var api={CARGOS:CARGOS,calcular:calcular,pesos:pesos,kwh:kwh,leerPesos:leerPesos,leerKwh:leerKwh};
+  var api={CARGOS:CARGOS,calcular:calcular,sumarDetalle:sumarDetalle,pesos:pesos,kwh:kwh,leerPesos:leerPesos,leerKwh:leerKwh};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Calc=api;
 })(this);

@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='0.2';
+var APP_NAME=document.title,APP_VERSION='0.3';
 (function(){
   'use strict';
   var CLAVE='remarcador.datos',MIN=2,$=function(id){return document.getElementById(id)};
@@ -14,8 +14,8 @@ var APP_NAME=document.title,APP_VERSION='0.2';
     return n[p[1]-1]+' '+p[0];
   }
   function cargar(){
-    try{var d=JSON.parse(localStorage.getItem(CLAVE));if(d&&d.actual&&d.historial)return d}catch(e){}
-    return {actual:{mes:mesHoy(),kwh:null,elec:null,total:null,cargos:{},medidores:[medidor(1),medidor(2)]},historial:[]};
+    try{var d=JSON.parse(localStorage.getItem(CLAVE));if(d&&d.actual&&d.historial){d.actual.otros=d.actual.otros||[];return d}}catch(e){}
+    return {actual:{mes:mesHoy(),kwh:null,elec:null,total:null,cargos:{},otros:[],medidores:[medidor(1),medidor(2)]},historial:[]};
   }
   var datos=cargar();
   function guardar(){
@@ -37,11 +37,11 @@ var APP_NAME=document.title,APP_VERSION='0.2';
   $('confNo').onclick=function(){$('dlgConfirma').close()};
 
   /* Campo numérico: guarda mientras se escribe y ordena el formato al salir. */
-  function conectar(inp,obj,prop,tipo){
+  function conectar(inp,obj,prop,tipo,alCambiar){
     var leer=tipo==='pesos'?Calc.leerPesos:Calc.leerKwh,fmt=tipo==='pesos'?P:K;
     var poner=function(){inp.value=obj[prop]==null?'':fmt(obj[prop])};
     poner();
-    inp.oninput=function(){obj[prop]=leer(inp.value);guardar();resumenMes()};
+    inp.oninput=function(){obj[prop]=leer(inp.value);if(alCambiar)alCambiar();else{guardar();resumenMes()}};
     inp.onblur=poner;
     inp.onfocus=function(){inp.select()};
   }
@@ -56,7 +56,22 @@ var APP_NAME=document.title,APP_VERSION='0.2';
       return '<label class="campo"><span>'+c.label+' ($)</span>'+(c.ayuda?'<small>'+c.ayuda+'</small>':'')+
         '<input data-c="'+c.id+'" inputmode="numeric" autocomplete="off" placeholder="0 si no viene"></label>'}).join('');
     $('cargos').querySelectorAll('input').forEach(function(i){conectar(i,a.cargos,i.dataset.c,'pesos')});
-    pintarMedidores();
+    pintarOtros();pintarMedidores();
+  }
+  function pintarOtros(){
+    var a=datos.actual,caja=$('otros');
+    caja.innerHTML=a.otros.map(function(o,i){
+      return '<div class="otro" data-i="'+i+'"><b>Otros</b><label class="campo"><span>¿Qué es?</span><input class="que" maxlength="60" autocomplete="off" placeholder="Ej.: Subsidio eléctrico"></label>'+
+        '<label class="campo"><span>Monto ($)</span><input class="monto" inputmode="numeric" autocomplete="off" placeholder="$0"></label>'+
+        '<div class="seg"><button type="button" data-r="">Suma</button><button type="button" data-r="1">Descuenta</button></div><button class="quitar">Quitar</button></div>'}).join('');
+    caja.querySelectorAll('.otro').forEach(function(t){
+      var o=a.otros[+t.dataset.i],q=t.querySelector('.que'),bs=t.querySelectorAll('.seg button');
+      q.value=o.nombre;q.oninput=function(){o.nombre=q.value.trim();guardar();resumenMes()};
+      conectar(t.querySelector('.monto'),o,'monto','pesos');
+      function marcar(){bs.forEach(function(b){b.setAttribute('aria-pressed',!!b.dataset.r===o.resta)})}
+      bs.forEach(function(b){b.onclick=function(){o.resta=!!b.dataset.r;marcar();guardar();resumenMes()}});marcar();
+      t.querySelector('.quitar').onclick=function(){a.otros.splice(a.otros.indexOf(o),1);guardar();pintarOtros();resumenMes()};
+    });
   }
   function pintarMedidores(){
     var a=datos.actual,caja=$('medidores');
@@ -80,12 +95,13 @@ var APP_NAME=document.title,APP_VERSION='0.2';
   function resumenMes(){
     var a=datos.actual,r=Calc.calcular(a),f=[];
     if(r.costoKwh!=null)f.push(['Costo por kWh',P(r.costoKwh,2)]);
-    if(r.comunes!=null&&r.comunes>=0){f.push(['Servicios comunes',P(r.comunes)]);f.push(['Cada uno (entre '+a.medidores.length+')',P(r.comunesCadaUno)])}
+    if(r.comunes!=null){f.push(['Servicios comunes',P(r.comunes)]);f.push(['Cada uno (entre '+a.medidores.length+')',P(r.comunesCadaUno)])}
     $('resBoleta').innerHTML=filasHtml(f);
     var e=$('resDetalle');
     var nF=r.cargosFaltan.length;
-    if(r.comunes==null||r.comunes<0||nF===Calc.CARGOS.length){e.textContent='';e.className='estado'}
+    if(r.comunes==null||nF===Calc.CARGOS.length){e.textContent='';e.className='estado'}
     else if(nF){e.className='estado';e.textContent='Detalle: '+(nF===1?'falta 1 cargo':'faltan '+nF+' cargos')+' por llenar.'}
+    else if(r.otrosFaltan){e.className='estado';e.textContent='En Otros falta el nombre o el monto.'}
     else{
       var ok=r.detalleDif===0;e.className='estado '+(ok?'ok':'mal');
       e.textContent=ok?'El detalle suma '+P(r.detalle)+' y cuadra con los servicios comunes: OK 👍'
@@ -103,6 +119,50 @@ var APP_NAME=document.title,APP_VERSION='0.2';
     a.medidores.push(medidor(n));guardar();pintarMedidores();
     $('medidores').lastElementChild.scrollIntoView({block:'center'});
   };
+  $('agregarOtro').onclick=function(){
+    datos.actual.otros.push({nombre:'',monto:null,resta:true});guardar();pintarOtros();resumenMes();
+    $('otros').lastElementChild.querySelector('.que').focus();
+  };
+
+  /* ---------- Subir boleta ---------- */
+  var leida=null;
+  $('subir').onclick=function(){$('archivoPdf').click()};
+  $('archivoPdf').onchange=function(){
+    var f=this.files[0],b=$('subir');this.value='';if(!f)return;
+    b.disabled=true;b.textContent='Leyendo la boleta…';
+    Boleta.leer(f).then(revisar,function(e){avisar(e.aviso)}).then(function(){b.disabled=false;b.textContent='Subir boleta en PDF'});
+  };
+  function revisar(b){
+    leida=b;
+    var a=datos.actual,filas=[['Mes',b,'mes','mes'],['kWh consumidos',b,'kwh','kwh'],['Electricidad consumida',b,'elec','pesos'],['Total a pagar',b,'total','pesos']]
+      .concat(Calc.CARGOS.map(function(c){return [c.label+(c.resta?' (descuenta)':''),b.cargos,c.id,'pesos']}),
+        b.otros.map(function(o){return ['Otros: '+o.nombre+(o.resta?' (descuenta)':' (suma)'),o,'monto','pesos']}));
+    $('revision').innerHTML=filas.map(function(f){
+      return '<label class="rev"><span>'+esc(f[0])+(f[1][f[2]]==null?'<em>No lo encontré</em>':'')+'</span><input '+
+        (f[3]==='mes'?'type="month"':'inputmode="'+(f[3]==='kwh'?'decimal':'numeric')+'" autocomplete="off"')+'></label>'}).join('');
+    $('revision').querySelectorAll('input').forEach(function(i,n){
+      var f=filas[n];
+      if(f[3]==='mes'){i.value=b.mes||'';i.onchange=function(){b.mes=i.value||null}}
+      else conectar(i,f[1],f[2],f[3],estadoRevision);
+    });
+    $('revReemplaza').hidden=a.kwh==null&&a.elec==null&&a.total==null&&!a.otros.length&&!Object.keys(a.cargos).some(function(k){return a.cargos[k]!=null});
+    estadoRevision();$('dlgBoleta').showModal();$('dlgBoleta').scrollTop=0;
+  }
+  function estadoRevision(){
+    var r=Calc.calcular({kwh:leida.kwh,elec:leida.elec,total:leida.total,cargos:leida.cargos,otros:leida.otros,medidores:[]}),e=$('revEstado');
+    var ok=!r.falta.length&&r.detalleDif===0;
+    e.className='estado '+(ok?'ok':'mal');
+    e.textContent=ok?'El detalle suma '+P(r.detalle)+' y cuadra con la boleta: OK 👍':r.falta.length?'Faltan datos: complétalos aquí o después en Mes.'
+      :'No cuadra: hay '+P(Math.abs(r.detalleDif))+' de diferencia. Compara los montos con tu boleta.';
+  }
+  $('cancelarBoleta').onclick=function(){$('dlgBoleta').close()};
+  $('usarBoleta').onclick=function(){
+    var a=datos.actual;
+    if(leida.mes)a.mes=leida.mes;
+    ['kwh','elec','total','cargos','otros'].forEach(function(k){a[k]=leida[k]});
+    guardar();pintarMes();$('dlgBoleta').close();avisar('Boleta lista. Ahora ingresa las lecturas.');
+  };
+
   $('verResultado').onclick=function(){ir('resultado')};
 
   /* ---------- Resultado ---------- */
@@ -110,10 +170,12 @@ var APP_NAME=document.title,APP_VERSION='0.2';
     var e=Imagen.estado(r);
     return '<div class="tarjeta">'+dl([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],['Total remarcadores',P(r.totalRemarcadores),1]])+
-      '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p><button class="btn" data-img="todos">Compartir resumen</button></div>'+
+      '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(r.sinRegistrar)+' kWh repartidos '+(r.repartidoA?'a '+r.repartidoA:'en partes iguales'))+'</p>':'')+
+      '<div data-reparto></div><button class="btn" data-img="todos">Compartir resumen</button></div>'+
       r.medidores.map(function(o,i){
-        return '<div class="tarjeta"><h3>'+esc(o.nombre)+'</h3>'+dl([['Lecturas',K(o.anterior)+' → '+K(o.actual)],['Consumo',K(o.consumo)+' kWh'],
-          ['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1]])+
+        return '<div class="tarjeta"><h3>'+esc(o.nombre)+'</h3>'+dl([['Lecturas',K(o.anterior)+' → '+K(o.actual)],['Consumo',K(o.consumo)+' kWh']].concat(
+          o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],
+          [['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1]]))+
           '<button class="btn sec" data-img="'+i+'">Compartir este remarcador</button></div>'}).join('');
   }
   function conectarImagenes(caja,d,r){
@@ -148,19 +210,38 @@ var APP_NAME=document.title,APP_VERSION='0.2';
       $('volver').onclick=function(){ir('mes')};return;
     }
     v.innerHTML=t+resultadoHtml(a,r)+'<button class="btn" id="nuevoMes">Guardar y empezar nuevo mes</button>';
-    conectarImagenes(v,a,r);
+    conectarImagenes(v,a,r);botonReparto(v.querySelector('[data-reparto]'),a,r);
     $('nuevoMes').onclick=function(){
       var ya=datos.historial.some(function(h){return h.mes===a.mes});
       confirmar(mesTexto(a.mes)+' quedará en el historial'+(ya?' y reemplazará al que ya estaba guardado':'')+
         '. Las lecturas actuales pasarán a ser las anteriores y la boleta quedará en blanco.','Guardar y empezar',nuevoMes);
     };
   }
+  function botonReparto(caja,a,r){
+    if(r.sinRegistrar<=0)return;
+    var b=document.createElement('button');b.className='btn sec';b.id='btnReparto';
+    b.textContent=r.repartido?'Deshacer reparto':'Repartir kWh faltantes';caja.appendChild(b);
+    b.onclick=function(){
+      if(r.repartido){delete a.reparto;guardar();pintarResultado();return}
+      var kwh=K(r.sinRegistrar);
+      $('repTitulo').textContent='Repartir '+kwh+' kWh';
+      $('opcionesReparto').innerHTML='<label class="op"><input type="radio" name="rep" value="todos" checked><span><strong>En partes iguales</strong><small>'+
+        K(r.sinRegistrar/r.medidores.length)+' kWh a cada uno</small></span></label>'+r.medidores.map(function(o){
+        return '<label class="op"><input type="radio" name="rep" value="'+esc(o.id)+'"><span><strong>Todo a '+esc(o.nombre)+'</strong><small>'+kwh+' kWh, por ejemplo si se instaló a mitad de mes</small></span></label>'}).join('');
+      $('repartir').onclick=function(){
+        a.reparto={a:document.querySelector('[name=rep]:checked').value,kwh:r.sinRegistrar};
+        guardar();$('dlgReparto').close();pintarResultado();scrollTo(0,0);
+      };
+      $('dlgReparto').showModal();
+    };
+  }
+  $('cancelarReparto').onclick=function(){$('dlgReparto').close()};
   function nuevoMes(){
     var antes=JSON.stringify(datos),a=datos.actual;
     datos.historial=datos.historial.filter(function(h){return h.mes!==a.mes});
     datos.historial.push(a);
     datos.historial.sort(function(x,y){return x.mes<y.mes?1:-1});
-    datos.actual={mes:mesSiguiente(a.mes),kwh:null,elec:null,total:null,cargos:{},
+    datos.actual={mes:mesSiguiente(a.mes),kwh:null,elec:null,total:null,cargos:{},otros:[],
       medidores:a.medidores.map(function(m){return {id:m.id,nombre:m.nombre,anterior:m.actual,actual:null}})};
     if(!guardar()){datos=JSON.parse(antes);ir('resultado');return}
     pintarMes();ir('mes');avisar(mesTexto(a.mes)+' guardado en el historial');

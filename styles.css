@@ -48,6 +48,25 @@ input{width:100%;min-height:50px;margin-top:6px;padding:10px 12px;font:inherit;f
 .datos .suma dd{font-size:25px;font-weight:700}
 #v-mes h3{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
 .tarjeta h3{margin:0 0 6px;font-size:18px;overflow-wrap:anywhere}
+.centro{text-align:center}
+#subir{margin-top:0}
+.otro{border:2px solid var(--marca);border-radius:12px;padding:14px;margin-bottom:12px}
+.otro b{display:block;font-size:18px;margin-bottom:8px}
+.otro .campo{margin-bottom:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--muted);border-radius:10px;overflow:hidden}
+.seg button{min-height:48px;border:0;background:none;color:var(--fg);font:600 16px system-ui,Roboto,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--surface)}
+.otro .quitar{display:block;margin:4px auto -8px}
+dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
+.rev{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
+.rev span{color:var(--muted);overflow-wrap:anywhere;min-width:0}
+.rev em{display:block;font-style:normal;font-size:14px;color:var(--mal)}
+.rev input{width:150px;flex:none;min-height:46px;margin:0;text-align:right;font-weight:600;font-size:17px}
+.rev input[type=month]{width:190px}
+.op{display:flex;gap:12px;align-items:center;min-height:56px;border:1px solid var(--muted);border-radius:12px;padding:8px 14px;margin-top:10px;cursor:pointer;overflow-wrap:anywhere}
+.op input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--fg)}
+.op small{display:block;color:var(--muted);font-size:14px}
+.btn:disabled{opacity:.6}
 .btn{display:block;width:100%;min-height:52px;margin:12px 0 0;padding:10px 16px;border-radius:12px;border:1px solid var(--marca);background:var(--marca);color:var(--marca-fg);font:700 17px system-ui,Roboto,sans-serif;cursor:pointer}
 .btn.sec{background:transparent;color:var(--fg);border-color:var(--muted);font-weight:600}
 .btn.borrar{background:transparent;color:var(--mal);border-color:var(--mal)}
