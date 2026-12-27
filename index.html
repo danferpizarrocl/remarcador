@@ -38,6 +38,10 @@
   <symbol id="i-nuevo" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/></symbol>
   <symbol id="i-repartir" viewBox="0 0 24 24"><path d="M12 21v-8M12 13 5 5M12 13l7-8M5 10V5h5M14 5h5v5"/></symbol>
   <symbol id="i-deshacer" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M18.4 10.3L21.2 10.5L21.2 13.5L18.4 13.7L17.7 15.3L19.6 17.4L17.4 19.6L15.3 17.7L13.7 18.4L13.5 21.2L10.5 21.2L10.3 18.4L8.7 17.7L6.6 19.6L4.4 17.4L6.3 15.3L5.6 13.7L2.8 13.5L2.8 10.5L5.6 10.3L6.3 8.7L4.4 6.6L6.6 4.4L8.7 6.3L10.3 5.6L10.5 2.8L13.5 2.8L13.7 5.6L15.3 6.3L17.4 4.4L19.6 6.6L17.7 8.7Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 9.500V20h12V9.500M10 20v-5h4v5"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
 </defs></svg>
 <div class="splash" id="splash" aria-hidden="true">
   <img src="icon.svg" alt="" width="220" height="220">
@@ -47,7 +51,8 @@
 
 <header>
   <img src="icon.svg" alt="" width="52" height="52">
-  <div><h1 data-nombre></h1><p data-version></p></div>
+  <div><h1 data-nombre></h1><p data-version></p><p id="hogarActual" hidden></p></div>
+  <button id="ajustes" type="button" aria-label="Ajustes" title="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
   <button id="tema" type="button">
     <svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
     <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>
@@ -86,12 +91,12 @@
 
     <h2><svg class="ic" aria-hidden="true"><use href="#i-medidor"/></svg>Remarcadores</h2>
     <div id="medidores"></div>
-    <button class="btn sec" id="agregar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg>Agregar remarcador</button>
     <button class="btn" id="verResultado"><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg>Ver resultado</button>
   </section>
 
   <section id="v-resultado" hidden></section>
   <section id="v-historial" hidden></section>
+  <section id="v-ajustes" hidden></section>
 </main>
 
 <nav aria-label="Secciones">
@@ -113,6 +118,20 @@
   <p class="nota" id="revReemplaza">Reemplazará los datos de boleta que ya escribiste. Las lecturas no cambian.</p>
   <button class="btn" id="usarBoleta">Usar estos datos</button>
   <button class="btn sec" id="cancelarBoleta">Cancelar</button>
+</dialog>
+<dialog id="dlgHogar" aria-labelledby="hogarTitulo">
+  <h2 id="hogarTitulo"></h2>
+  <p class="nota" id="hogarNota"></p>
+  <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg>Nombre del hogar</span><input id="hogarNombre" maxlength="30" autocomplete="off"></label>
+  <p class="pregunta" id="cuantos">¿Cuántos remarcadores tiene?</p>
+  <div class="seg cuatro" role="group" aria-labelledby="cuantos">
+    <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="mas">Más</button>
+  </div>
+  <label class="campo" id="campoMas" hidden><span>¿Cuántos?</span><input id="hogarMas" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="4"></label>
+  <p class="estado mal" id="hogarError" role="alert"></p>
+  <p class="nota">Después puedes cambiarlo en Ajustes.</p>
+  <button class="btn" id="crearHogar"></button>
+  <button class="btn sec" id="cancelarHogar">Cancelar</button>
 </dialog>
 <dialog id="dlgFoto" aria-labelledby="fotoTitulo">
   <h2 id="fotoTitulo">Leer desde una foto</h2>

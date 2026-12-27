@@ -5,7 +5,7 @@
     {id:'transporte',label:'Transporte de electricidad'},
     {id:'arriendo',label:'Arriendo de medidor'},
     {id:'sencilloMas',label:'Cargo para facilitar el pago en sencillo'},
-    {id:'sencilloMenos',label:'Descuento para facilitar el pago en sencillo',resta:true,ayuda:'Todo descuento de la boleta va aquí.'},
+    {id:'sencilloMenos',label:'Descuento para facilitar el pago en sencillo',resta:true,ayuda:'Solo el ajuste por sencillo. Los demás descuentos van en Otros.'},
     {id:'interes',label:'Interés'}
   ];
   function esNum(v){return typeof v==='number'&&isFinite(v)}
@@ -46,6 +46,8 @@
         ': hay '+pesos(Math.abs(r.detalleDif))+' de diferencia. Deben cuadrar para hacer la división.');
     }
 
+    /* La boleta está lista cuando tiene todos sus datos y el detalle cuadra. */
+    r.boletaLista=!r.falta.length&&!r.errores.length;
     m.medidores.forEach(function(x){
       var o={id:x.id,nombre:x.nombre,anterior:x.anterior,actual:x.actual};
       if(!esNum(x.anterior))r.falta.push('Lectura anterior de '+x.nombre);
