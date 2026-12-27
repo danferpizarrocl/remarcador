@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.10';
+var APP_NAME=document.title,APP_VERSION='2.11';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -633,7 +633,7 @@ var APP_NAME=document.title,APP_VERSION='2.10';
     var e=Imagen.estado(r);
     return '<div class="tarjeta resumen"><div data-dibujo>'+planoDe(d,r)+'</div><div><p class="cadaKwh"><span>'+ic('rayo')+'Costo de cada kWh</span><b>'+P(r.costoKwh,2)+'</b></p>'+dl((periodoDe(d)?[['Período',periodoDe(d)]]:[]).concat([['Total de la boleta',P(d.total)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],[d.principal?'Total repartido':'Total remarcadores',P(r.totalRemarcadores),1]]))+
-      '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(Math.abs(r.sinRegistrar))+' kWh '+(!r.repartidoA?(r.sinRegistrar<0?'descontados':'repartidos')+' en partes iguales':r.repartidoA.length===1?(r.sinRegistrar<0?'descontados':'asignados')+' a '+r.repartidoA[0]:(r.sinRegistrar<0?'descontados':'repartidos')+' en partes iguales '+(r.sinRegistrar<0?'a ':'entre ')+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
+      '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(Math.abs(r.sinRegistrar))+' kWh '+(r.sinRegistrar<0?'sobrantes ':'')+(!r.repartidoA?'repartidos en partes iguales':r.repartidoA.length===1?'asignados a '+r.repartidoA[0]:'repartidos en partes iguales entre '+r.repartidoA.slice(0,-1).join(', ')+' y '+r.repartidoA[r.repartidoA.length-1]))+'</p>':'')+
       '<div data-reparto></div><div data-cierre></div><button class="btn'+(cierre?' sec':'')+'" data-compartir>'+ic('compartir')+'Compartir</button></div></div><div class="porCasa">'+
       enOrden(r).map(function(q){
         var o=q.o;
@@ -791,25 +791,26 @@ var APP_NAME=document.title,APP_VERSION='2.10';
   function botonReparto(caja,a,r){
     if(!r.sinRegistrar)return;
     var sobra=r.sinRegistrar<0,dif=Math.abs(r.sinRegistrar),sig=sobra?'−':'+';
+    function parte(n){return sig+K(dif/n)+' kWh y '+sig+P(dif/n*r.costoKwh)}
     var b=document.createElement('button');b.className='btn sec';b.id='btnReparto';
-    b.innerHTML=r.repartido?ic('deshacer')+(sobra?'Deshacer descuento':'Deshacer reparto'):ic('repartir')+(sobra?'Descontar kWh sobrantes':'Asignar kWh faltantes');caja.appendChild(b);
+    b.innerHTML=r.repartido?ic('deshacer')+'Deshacer reparto':ic('repartir')+(sobra?'Asignar kWh sobrantes':'Asignar kWh faltantes');caja.appendChild(b);
     b.onclick=function(){
       if(r.repartido){delete a.reparto;guardar();pintarResultado();return}
       var kwh=K(dif),t=sobra||tipoPrincipal(a),caja=$('opcionesReparto');
       var ms=r.medidores.filter(function(o){return !o.principal}).sort(function(x,y){return !!y.casa-!!x.casa});
-      $('repTitulo').textContent=sobra?'¿A quién le descuento estos '+kwh+' kWh?':'¿De quién son estos '+kwh+' kWh?';
-      $('repartir').lastChild.textContent=sobra?'Descontar':'Asignar';
+      $('repTitulo').textContent=sobra?'¿A quién le asigno estos '+kwh+' kWh sobrantes?':'¿De quién son estos '+kwh+' kWh?';
+      $('repartir').lastChild.textContent='Asignar';
       $('repNota').textContent=sobra?'Los remarcadores suman '+K(r.kwhRemarcadores)+' kWh y la boleta dice '+K(a.kwh)+'.':'La boleta dice '+K(a.kwh)+' kWh y los remarcadores suman '+K(r.kwhRemarcadores)+'.';
       /* Si no se sabe si la casa principal tiene remarcador, lo primero es ofrecerle la diferencia. */
       function op(v,titulo,nota,si){return '<label class="op"><input type="radio" name="rep" value="'+v+'"'+(si?' checked':'')+'><span><strong>'+titulo+'</strong><small>'+nota+'</small></span></label>'}
-      caja.innerHTML=(t?'':op('principal','De la casa principal, que no tiene remarcador','Paga los '+kwh+' kWh y su parte de los servicios comunes.'+(datos.pausa?'':' Queda así para los meses siguientes.'),true))+
-        (ms.length>1?op('todos','Todos, en partes iguales',sig+K(dif/ms.length)+' kWh a cada uno.',t)+op('elegir','Elegir a quién','Uno o varios.')+
+      caja.innerHTML=(t?'':op('principal','De la casa principal, que no tiene remarcador','Paga los '+kwh+' kWh ('+P(dif*r.costoKwh)+') y su parte de los servicios comunes.'+(datos.pausa?'':' Queda así para los meses siguientes.'),true))+
+        (ms.length>1?op('todos','Todos, en partes iguales',parte(ms.length)+' a cada uno.',t)+op('elegir','Elegir a quién','Uno o varios ('+parte(1)+').')+
           '<div id="entre" hidden>'+ms.map(function(o){return '<label><input type="checkbox" name="quien" value="'+esc(o.id)+'"><strong>'+esc(o.nombre)+'</strong><small></small></label>'}).join('')+'</div>'
-          :op('todos','A '+esc(ms[0].nombre),sig+kwh+' kWh.',t));
+          :op('todos','A '+esc(ms[0].nombre),parte(1)+'.',t));
       var qs=[].slice.call(caja.querySelectorAll('[name=quien]'));
       qs.forEach(function(q){q.onchange=function(){
         var n=qs.filter(function(x){return x.checked}).length;
-        qs.forEach(function(x){x.parentNode.querySelector('small').textContent=x.checked?sig+K(dif/n)+' kWh':''});
+        qs.forEach(function(x){x.parentNode.querySelector('small').textContent=x.checked?parte(n):''});
         $('repError').textContent='';
       }});
       $('repError').textContent='';
@@ -861,7 +862,7 @@ var APP_NAME=document.title,APP_VERSION='2.10';
     }
     v.innerHTML='<h2>'+ic('historial')+'Historial</h2>'+(datos.historial.length?'<div class="meses">'+datos.historial.map(function(x){
       var rx=Calc.calcular(x,true),top=Imagen.mayor(rx),menos=Imagen.menor(rx);
-      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b>'+(rx.costoKwh!=null?'<span class="gasto">Cada kWh: <strong>'+P(rx.costoKwh,2)+'</strong></span>':'')+(top?'<span class="gasto">Gastó más: <strong>'+esc(top.nombre)+'</strong><i class="capsula">'+P(top.total)+'</i></span>':'')+(menos?'<span class="gasto">Gastó menos: <strong>'+esc(menos.nombre)+'</strong><i class="capsula menos">'+P(menos.total)+'</i></span>':'')+'</button>'}).join('')+'</div>'
+      return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span><i class="nombreMes">'+mesTexto(x.mes)+'</i>'+(periodoDe(x)?'<small>'+periodoDe(x)+'</small>':'')+'</span><b>'+P(x.total)+'</b>'+(rx.costoKwh!=null?'<span class="gasto">Cada kWh: <strong>'+P(rx.costoKwh,2)+'</strong></span>':'')+(top?'<span class="gasto">Gastó más: <strong>'+esc(top.nombre)+'</strong><i class="capsula">'+P(top.total)+'</i></span>':'')+(menos?'<span class="gasto">Gastó menos: <strong>'+esc(menos.nombre)+'</strong><i class="capsula menos">'+P(menos.total)+'</i></span>':'')+'</button>'}).join('')+'</div>'
       :'<p class="nota">Aquí aparecerán los meses que guardes desde Resultado.</p>');
     v.querySelectorAll('[data-mes]').forEach(function(b){b.onclick=function(){abierto=b.dataset.mes;ir('historial')}});
   }

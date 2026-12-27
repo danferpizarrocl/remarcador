@@ -247,10 +247,10 @@ summary{padding:12px 0;color:var(--muted);font-size:15px;cursor:pointer}
 .revisa{margin:0 0 4px;padding:10px 12px;border-radius:10px;background:var(--toca);font-size:15px;font-weight:600}
 .op:has([name=rep]:checked){border:2px solid var(--fg);padding:7px 13px;background:var(--toca)}
 #entre{padding:4px 4px 0 36px}
-#entre label{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
+#entre label{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:6px 0;min-height:50px;border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
 #entre label:last-child{border:0}
 #entre input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--fg)}
-#entre strong{font-weight:600;min-width:0}
+#entre strong{flex:1 1 110px;font-weight:600;min-width:0}
 #entre small{margin-left:auto;flex:none;color:var(--muted);font-size:15px}
 #pregPri{margin-top:22px}
 #campoCual{margin-top:14px}
@@ -261,6 +261,7 @@ summary{padding:12px 0;color:var(--muted);font-size:15px;cursor:pointer}
 .btn.sec{background:transparent;color:var(--fg);border-color:var(--muted);font-weight:600}
 .btn.borrar{background:transparent;color:var(--mal);border-color:var(--mal)}
 .fila{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:60px}
+.nombreMes{display:inline-block;padding:3px 12px;border-radius:99px;background:#0B6B4F;color:#fff;font-style:normal;font-weight:700;white-space:nowrap}
 .fila b{font-size:19px;font-variant-numeric:tabular-nums}
 .fila:has(.gasto){flex-wrap:wrap;row-gap:10px}
 .gasto{flex:0 0 100%;min-width:0;max-width:100%;display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
