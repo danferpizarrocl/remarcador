@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.7';
+var APP_NAME=document.title,APP_VERSION='2.8';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -105,8 +105,19 @@ var APP_NAME=document.title,APP_VERSION='2.7';
       return '<label class="campo"><span>'+ic(ICONO[c.id])+c.label+' ($)</span>'+(c.ayuda?'<small>'+c.ayuda+'</small>':'')+
         '<input data-c="'+c.id+'" inputmode="numeric" autocomplete="off" placeholder="0 si no viene"></label>'}).join('');
     $('cargos').querySelectorAll('input').forEach(function(i){conectar(i,a.cargos,i.dataset.c,'pesos')});
-    pintarOtros();pintarMedidores();
+    plegada=true;pintarOtros();pintarMedidores();
   }
+  /* Con la boleta completa y cuadrada, sus datos quedan recogidos en lo importante; se despliegan para revisarlos.
+     Nunca se recoge sola mientras se escribe: solo al entrar a Mes o al confirmar una boleta. */
+  var plegada=true;
+  function pintarPlegada(lista){
+    var a=datos.actual;if(!lista)plegada=false;
+    $('boletaCorta').hidden=!plegada;$('oAMano').hidden=plegada;$('boletaDatos').hidden=plegada;
+    $('cortaKwh').textContent=K(a.kwh)+' kWh';$('cortaTotal').textContent=P(a.total);
+    var b=$('plegarBoleta');b.hidden=!lista;b.setAttribute('aria-expanded',!plegada);b.classList.toggle('abierto',!plegada);
+    b.innerHTML=ic('flecha')+(plegada?'Ver todos los datos':'Ocultar los datos');
+  }
+  $('plegarBoleta').onclick=function(){plegada=!plegada;pintarPlegada(true)};
   /* ---------- ¿La boleta es de esta casa? Se compara el N° de cliente; si la boleta no lo trae (foto), el del medidor. ---------- */
   function digitos(t){return String(t||'').replace(/\D/g,'').slice(0,12)}
   function igualNum(x,y){return !!x&&!!y&&String(x).replace(/^0+/,'')===String(y).replace(/^0+/,'')}
@@ -156,7 +167,10 @@ var APP_NAME=document.title,APP_VERSION='2.7';
   }
   function pintarCliente(){
     var a=datos.actual,c=$('cliente');
-    c.value=a.cliente||'';
+    /* Con el número de la casa ya confirmado, aquí solo se muestra; se corrige en Ajustes. */
+    var fijo=!simulando&&!!datos.cliente&&!datos.clienteNuevo;
+    c.value=(fijo?datos.cliente:a.cliente)||'';c.disabled=fijo;
+    $('notaCliente').innerHTML=fijo?ic('candado')+'Bloqueado. Si está malo, corrígelo en Ajustes.':'Opcional. Te aviso si la boleta es de otra casa.';
     c.onchange=function(){
       var v=digitos(c.value),x;c.value=v;
       if(!v){delete a.cliente;guardar();return}
@@ -226,7 +240,7 @@ var APP_NAME=document.title,APP_VERSION='2.7';
         :'El detalle suma '+P(r.detalle)+' y los servicios comunes son '+P(r.comunes)+': hay '+P(Math.abs(r.detalleDif))+' de diferencia. Deben cuadrar.';
     }
     /* Se abren por pasos: primero la boleta y luego cada remarcador, cuando el anterior está completo. */
-    pintarDibMes(r);
+    pintarDibMes(r);pintarPlegada(r.boletaLista);
     var espera=r.boletaLista?null:'Se desbloquea cuando la boleta esté completa y cuadre.';
     document.querySelectorAll('#medidores .tarjeta').forEach(function(t,i){
       var o=r.medidores[i],s=t.querySelector('.estado'),cerrado=!!espera;
@@ -417,7 +431,7 @@ var APP_NAME=document.title,APP_VERSION='2.7';
       return l;
     }
     function ver(){
-      var max=d.scrollHeight-d.clientHeight,todo=max<120,i=0;
+      var max=d.scrollHeight-d.clientHeight,todo=max<200,i=0;
       if(!todo){
         var a=$('visor').getBoundingClientRect().bottom,y=a+Math.min(1,d.scrollTop/max)*($('revCuerpo').querySelector('.fijo,.btn').getBoundingClientRect().top-a);
         ts.forEach(function(t,k){if(t.getBoundingClientRect().top<=y)i=k});
@@ -556,10 +570,10 @@ var APP_NAME=document.title,APP_VERSION='2.7';
     var a=datos.actual;
     if(leida.mes&&!datos.pausa)a.mes=leida.mes;
     ['kwh','elec','total','cargos','otros','periodo','medidor'].forEach(function(k){a[k]=leida[k]});
-    if(leida.cliente&&!(leida.ocr&&leida.pasos.some(function(p){return p.tipo==='cliente'&&!p.ok}))){a.cliente=leida.cliente;if(!simulando&&!datos.cliente)datos.cliente=leida.cliente}
+    if(leida.cliente&&!(leida.ocr&&leida.pasos.some(function(p){return p.tipo==='cliente'&&!p.ok}))){a.cliente=leida.cliente;if(!simulando){if(!datos.cliente)datos.cliente=leida.cliente;if(igualNum(datos.cliente,leida.cliente))delete datos.clienteNuevo}}
     if(leida.titular){a.titular=leida.titular;if(!simulando)datos.titular=leida.titular}else delete a.titular;
     guardar();guardarBoleta(leida.original);pintarMes();$('dlgBoleta').close();avisar('Boleta lista. Ahora ingresa las lecturas.');
-    $('dibMes').scrollIntoView({block:'start'});scrollBy(0,-60);
+    $('boletaMes').scrollIntoView({block:'start'});scrollBy(0,-60);
   }
   /* El botón Atrás del celular retrocede un paso en vez de perder la revisión. */
   $('dlgBoleta').addEventListener('cancel',function(e){if(!leida||!(leida.e>=0))return;e.preventDefault();if($('cVolver'))$('cVolver').click();else revPaso(Math.min(leida.e,etapas().length)-1)});
@@ -1043,7 +1057,7 @@ var APP_NAME=document.title,APP_VERSION='2.7';
       nc.onchange=function(){
         var c=digitos(nc.value),o=c&&todo.hogares.find(function(h){return h!==datos&&igualNum(h.cliente,c)});
         $('cliError').textContent=o?'Ese número ya es de '+o.nombre+'.':'';
-        if(!o){if(c)datos.cliente=c;else delete datos.cliente;delete datos.clienteNuevo;guardar()}
+        if(!o){if(c){datos.cliente=c;if(datos.actual.cliente)datos.actual.cliente=c}else delete datos.cliente;delete datos.clienteNuevo;guardar()}
         nc.value=datos.cliente||'';
       };
     }
@@ -1096,7 +1110,7 @@ var APP_NAME=document.title,APP_VERSION='2.7';
     pintarBanda();if(c)$('banda').hidden=true;
     $('ajustes').hidden=c;document.querySelector('nav').hidden=c;document.body.classList.toggle('inicio',c);$('tema').classList.toggle('solo',c);
     if(c)pintarCasas();
-    if(v==='mes')pintarMedidores();
+    if(v==='mes'){plegada=true;pintarCliente();pintarMedidores()}
     if(v==='ajustes')pintarAjustes();
     if(v==='resultado')pintarResultado();
     if(v==='historial')pintarHistorial();

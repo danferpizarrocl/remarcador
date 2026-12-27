@@ -80,10 +80,13 @@
     <input type="file" id="archivoCamara" accept="image/*" capture="environment" hidden>
     <input type="file" id="archivoImagen" accept="image/*" hidden>
     <div id="boletaGuardada" hidden><span>La boleta se borra sola al guardar el mes.</span><button type="button" id="borrarBoleta">Borrar boleta</button></div>
-    <p class="nota centro">o complétala a mano</p>
-    <div class="tarjeta">
-      <label class="campo" id="campoCliente"><span><svg class="ic" aria-hidden="true"><use href="#i-boleta"/></svg>N° de cliente</span><small>Opcional. Te aviso si la boleta es de otra casa.</small>
+    <p class="nota centro" id="oAMano">o complétala a mano</p>
+    <div class="tarjeta" id="boletaMes">
+      <label class="campo" id="campoCliente"><span><svg class="ic" aria-hidden="true"><use href="#i-boleta"/></svg>N° de cliente</span><small id="notaCliente">Opcional. Te aviso si la boleta es de otra casa.</small>
         <input id="cliente" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Está en la boleta"></label>
+      <dl id="boletaCorta" hidden><div><dt>Consumidos</dt><dd id="cortaKwh"></dd></div><div><dt>Total a pagar</dt><dd id="cortaTotal"></dd></div></dl>
+      <button type="button" class="btn sec" id="plegarBoleta" aria-controls="boletaDatos" hidden></button>
+      <div id="boletaDatos">
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-rayo"/></svg>kWh consumidos</span><small>Sale entre paréntesis en el detalle de la cuenta, junto a "Electricidad consumida".</small>
         <input id="kwh" data-t="kwh" inputmode="decimal" autocomplete="off" placeholder="0"></label>
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-peso"/></svg>Costo de la electricidad ($)</span><small>El monto de "Electricidad consumida".</small>
@@ -98,6 +101,7 @@
       <p class="nota">Para lo que viene a veces en la boleta, como un subsidio o un saldo anterior.</p>
       <dl class="datos" id="resBoleta"></dl>
       <p class="estado" id="resDetalle" role="status"></p>
+      </div>
     </div>
 
     </div><div>
