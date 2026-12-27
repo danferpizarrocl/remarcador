@@ -12,7 +12,7 @@
   var AZUL='#12263F',AMA='#FFC83D';
 
   /* nodos = [{n:nombre, a:línea chica, b:línea fuerte, e:'ok'|'toca'|'espera', p:casa principal, i:índice para tocar}] */
-  function dibujar(central,nodos,mini){
+  function dibujar(central,nodos,mini,izq){
     var resto=0;
     if(mini&&nodos.length>6){resto=nodos.length-5;nodos=nodos.slice(0,5).concat({mas:resto})}
     var k=mini?.62:1,W=mini?150:358,n=nodos.length,por=mini?Math.min(3,n):n<=4?n:Math.min(4,Math.ceil(n/2));
@@ -40,7 +40,8 @@
       });
     });
     s+='<rect class="central" x="'+(W/2-cw/2)+'" y="4" width="'+cw+'" height="'+ch+'" rx="'+(mini?7:10)+'"/><rect x="'+(W/2-cw*.34)+'" y="'+(4+ch*.13)+'" width="'+cw*.68+'" height="'+ch*.25+'" rx="3" fill="#fff"/>'+rayo(W/2,4+ch*.69,mini?.72:1.15,AMA);
-    if(!mini)central.forEach(function(c,i){s+=txt(W/2+cw/2+12,24+i*20,c,i?14:15,i?500:700,i?'suave':'fuerte','start')});
+    if(!mini)central.forEach(function(c,i){s+=txt(W/2+cw/2+10,19+i*17,c,i?13.5:15,i>1?700:i?500:700,i===1?'suave':'fuerte','start')});
+    if(!mini)(izq||[]).forEach(function(c,i){s+=txt(W/2-cw/2-10,19+i*17,c,13.5,500,'suave','end')});
     var H=yb+(filas.length-1)*alto+sep/2+(mini?44:f?130:112);
     return '<svg class="instalacion" viewBox="0 0 '+W+' '+H+'" '+(mini?'width="'+W+'" height="'+H+'" aria-hidden="true"':'role="group" aria-label="Dibujo de la instalación"')+'>'+s+'</svg>';
   }

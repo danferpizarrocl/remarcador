@@ -131,6 +131,11 @@
     <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="mas">Más</button>
   </div>
   <label class="campo" id="campoMas" hidden><span>¿Cuántos?</span><input id="hogarMas" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="4"></label>
+  <p class="pregunta" id="alguienMas">¿Alguien más gasta luz de este medidor, sin remarcador?</p>
+  <div class="seg" role="group" aria-labelledby="alguienMas">
+    <button type="button" data-pri="">No</button><button type="button" data-pri="1">Sí</button>
+  </div>
+  <p class="nota" id="notaPri">Por ejemplo, quien vive en la casa principal. Pagará los kWh que no marcan los remarcadores.</p>
   <p class="estado mal" id="hogarError" role="alert"></p>
   <p class="nota">Después puedes cambiarlo en Ajustes.</p>
   <button class="btn" id="crearHogar"></button>

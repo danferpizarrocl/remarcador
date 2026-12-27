@@ -177,6 +177,8 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .instalacion [data-med]{cursor:pointer}
 .instalacion [data-med]:focus-visible{outline:3px solid var(--marca)}
 #dibMes{padding:14px 6px}
+#dibMes .estado{margin:10px 10px 0}
+.seg+.pregunta,#campoMas+.pregunta{margin-top:4px}
 [data-dibujo]{margin:0 -8px 10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .fila small{display:block;color:var(--muted);font-size:14px}
 #v-ajustes h3+.interruptor{margin-top:0;padding-top:0;border-top:0}

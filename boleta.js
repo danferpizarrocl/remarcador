@@ -55,6 +55,29 @@
     })});
     return r;
   }
+  /* Medidor principal: número y lecturas de la tabla "Mi consumo en el mes actual". Con más de un medidor no se adivina. */
+  function buscarMedidor(paginas,tol){
+    var hay={actual:[],anterior:[]};
+    function num(t){return root.Calc.leerPesos(t.replace(/[.,](?=\d{3}(\D|$))/g,''))}
+    paginas.forEach(function(p,n){
+      var usados=[];
+      p.forEach(function(a){
+        var q=plano(a.str).match(/(^|\s)(actual|anterior)\b/);
+        if(!q||usados.indexOf(a)>=0)return;
+        var l=p.filter(function(i){return i.str.trim()&&Math.abs(i.y-a.y)<=tol}).sort(function(x,y){return x.x-y.x}),i=l.indexOf(a),t='',k=i,m=null;
+        for(;k<l.length&&!m;k++){t+=' '+plano(l[k].str);m=t.match(new RegExp(q[2]+'\\s+[-–—~]?\\s*(\\d[\\d.,]*) ?kwh'))}
+        if(!m)return;
+        var resto=plano(l.slice(i).map(function(x){return x.str}).join(' ')).match(new RegExp(q[2]+'\\s+[^k]*kwh\\s+(\\d{1,4})\\s+[\\d.,]+ ?kwh'));
+        var id=null,j=i;
+        for(;j>=0&&!id;j--)id=(j===i?plano(l[j].str).split(q[2])[0]:l[j].str).match(/(^|\s)(\d{5,12})(\s|$)/);
+        usados.push(a);
+        hay[q[2]].push({v:num(m[1]),id:id&&id[2],cte:resto?+resto[1]:1,p:n,y:a.y,l:l.slice(id?j+1:i,k).map(function(x){return x.caja}).filter(Boolean)});
+      });
+    });
+    var c=hay.actual[0],b=hay.anterior[0];
+    if(hay.actual.length!==1||hay.anterior.length!==1||c.p!==b.p||c.v==null||b.v==null)return null;
+    return {m:{n:c.id||null,anterior:b.v,actual:c.v,cte:c.cte||1},en:{p:c.p,l:[c.l,b.l].filter(function(x){return x.length})}};
+  }
   /* Une en líneas los textos que están a la misma altura, de arriba hacia abajo. */
   function lineas(items,tol,ocr){
     var ls=[];
@@ -78,10 +101,10 @@
     return (m[1]?'$ ':'')+(m[2]?'- ':'')+d;
   }
 
-  /* paginas = [[{str,x,y,caja}]] → {mes,periodo,kwh,elec,total,cargos,otros,donde} ; donde[dato] = {p:página, l:[cajas de cada línea]} ; lo que no aparece queda en null */
+  /* paginas = [[{str,x,y,caja}]] → {mes,periodo,medidor,kwh,elec,total,cargos,otros,donde} ; donde[dato] = {p:página, l:[cajas de cada línea]} ; lo que no aparece queda en null */
   function interpretar(paginas,op){
     var ocr=op&&op.ocr,tol=ocr?op.tol:3,norm=ocr?function(s){return corregir(plano(s))}:plano;
-    var b={mes:null,periodo:null,donde:{},kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(function(p){return lineas(p,tol)});
+    var b={mes:null,periodo:null,medidor:null,donde:{},kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(function(p){return lineas(p,tol)});
     var texto=plano(todo.map(function(l){return l.join('\n')}).join('\n').replace(/\n/g,' '));
     var pag=paginas.find(function(p){return p.some(function(i){return /^detalle de mi cuenta/.test(norm(i.str))})})||(ocr?paginas[0]:null);
     if(!pag)return null;
@@ -124,6 +147,9 @@
       if(de<a&&!isNaN(Date.parse(de))&&!isNaN(Date.parse(a)))b.periodo={desde:de,hasta:a};
       m=ubicar(paginas,/^periodo de lectura: ?[\d/]{10} ?- ?[\d/]{10}/,tol);if(m)b.donde.mes=m;
     }
+
+    m=buscarMedidor(paginas,tol);
+    if(m){b.medidor=m.m;if(m.en.l.length)b.donde.medidor=m.en}
 
     /* Un cargo que no aparece vale 0 solo si con eso todo cuadra; si no, queda sin llenar para que lo revisen. */
     var suma=root.Calc.sumarDetalle(b);
