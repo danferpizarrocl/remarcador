@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='1.0';
+var APP_NAME=document.title,APP_VERSION='1.1';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -602,13 +602,18 @@ var APP_NAME=document.title,APP_VERSION='1.0';
     if(h.pausa)return {t:'Corrigiendo '+mesTexto(a.mes).toLowerCase()};
     return {ok:r.completo,t:mesTexto(a.mes)+': '+(r.completo?'listo para guardar':!r.boletaLista?(vacia(a)?'falta la boleta':'falta completar la boleta'):n?(n===1?'falta 1 lectura':'faltan '+n+' lecturas'):'revisa las lecturas')};
   }
+  function avisoMas(){
+    var l=$('listaCasas');if(l)$('masCasas').hidden=l.scrollTop>16||l.scrollHeight-l.clientHeight<24;
+  }
+  addEventListener('resize',avisoMas);
   function pintarCasas(){
     var v=$('v-casas');
-    v.innerHTML='<h2>'+ic('casa')+'¿Qué casa quieres ver?</h2>'+todo.hogares.map(function(h){
+    v.innerHTML='<div id="listaCasas" class="n'+Math.min(todo.hogares.length,3)+'">'+todo.hogares.map(function(h){
       var a=h.pausa||h.actual,e=estadoMes(h);
-      return '<div class="casaT'+(h===datos?' activa':'')+'"><button type="button" class="casaG"'+(h===datos?' aria-current="true"':'')+' data-h="'+esc(h.id)+'">'+Instalacion.dibujar([],a.medidores.map(function(){return {}}).concat(a.principal?[{p:true}]:[]),true)+
-        '<span><b>'+esc(h.nombre)+'</b><small>'+cantidadTexto(a)+'</small><em'+(e.ok?' class="ok"':'')+'>'+e.t+'</em></span>'+(h===datos?ic('listo'):'')+'</button><button type="button" class="quitar" data-e="'+esc(h.id)+'" aria-label="Eliminar '+esc(h.nombre)+'">'+ic('basura')+'Eliminar</button></div>'}).join('')+
-      '<button class="btn sec" id="agregarHogar">'+ic('mas')+'Agregar casa</button>';
+      return '<div class="casaT"><button type="button" class="casaG" data-h="'+esc(h.id)+'">'+Instalacion.dibujar([],a.medidores.map(function(){return {}}).concat(a.principal?[{p:true}]:[]),true)+
+        '<span><b>'+esc(h.nombre)+'</b><small>'+cantidadTexto(a)+'</small><em'+(e.ok?' class="ok"':'')+'>'+e.t+'</em></span></button><button type="button" class="tacho" data-e="'+esc(h.id)+'" title="Eliminar" aria-label="Eliminar '+esc(h.nombre)+'">'+ic('basura')+'</button></div>'}).join('')+
+      '</div><p id="masCasas" aria-hidden="true">Desliza para ver más ↓</p><button class="btn sec" id="agregarHogar">'+ic('mas')+'Agregar casa</button>';
+    $('listaCasas').onscroll=avisoMas;avisoMas();
     v.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){
       usarHogar(todo.hogares.find(function(x){return x.id===b.dataset.h}));ir('mes')}});
     v.querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){
@@ -648,7 +653,7 @@ var APP_NAME=document.title,APP_VERSION='1.0';
       olvidarCopiaVieja(h);
       try{localStorage.removeItem(CLAVE);localStorage.removeItem(CLAVE_VIEJA)}catch(e){}
       primera=true;datos=hogar('Mi hogar',2);todo={activo:datos.id,hogares:[datos]};abierto=null;
-      pintarHogarActual();pintarMes();ir('mes');pedirHogar();avisar(nombre+' fue eliminada');return;
+      pintarHogarActual();pintarMes();ir('casas');pedirHogar();avisar(nombre+' fue eliminada');return;
     }
     var antes=todo.activo;
     todo.hogares.splice(i,1);if(h===datos)todo.activo=todo.hogares[0].id;
@@ -728,7 +733,7 @@ var APP_NAME=document.title,APP_VERSION='1.0';
     document.querySelectorAll('nav button').forEach(function(b){if(b.dataset.ir===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
     var c=v==='casas';$('hogarActual').hidden=c;
     pintarBanda();if(c)$('banda').hidden=true;
-    $('ajustes').hidden=c;$('tema').classList.toggle('solo',c);
+    $('ajustes').hidden=c;document.querySelector('nav').hidden=c;document.body.classList.toggle('inicio',c);$('tema').classList.toggle('solo',c);
     if(c)pintarCasas();
     if(v==='mes')pintarMedidores();
     if(v==='ajustes')pintarAjustes();
@@ -739,7 +744,7 @@ var APP_NAME=document.title,APP_VERSION='1.0';
   document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){abierto=null;ir(b.dataset.ir)}});
   document.querySelectorAll('[data-nombre]').forEach(function(e){e.textContent=APP_NAME});
   document.querySelectorAll('[data-version]').forEach(function(e){e.textContent='Versión '+APP_VERSION});
-  pintarHogarActual();pintarMes();ir(todo.hogares.length>1?'casas':'mes');
+  pintarHogarActual();pintarMes();ir('casas');
   setTimeout(function(){var s=$('splash');s.classList.add('fuera');setTimeout(function(){s.remove();if(primera)pedirHogar()},450)},1500);
   if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v='+APP_VERSION).catch(function(){})});
 })();
