@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='1.4';
+var APP_NAME=document.title,APP_VERSION='1.5';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -567,29 +567,26 @@ var APP_NAME=document.title,APP_VERSION='1.4';
       $('repTitulo').textContent='¿De quién son estos '+kwh+' kWh?';
       $('repNota').textContent='La boleta dice '+K(a.kwh)+' kWh y los remarcadores suman '+K(r.kwhRemarcadores)+'.';
       /* Si no se sabe si la casa principal tiene remarcador, lo primero es ofrecerle la diferencia. */
-      caja.innerHTML=(t?'':'<label class="op"><input type="radio" name="rep" value="principal" checked><span><strong>De la casa principal, que no tiene remarcador</strong><small>Paga los '+kwh+' kWh y su parte de los servicios comunes.'+(datos.pausa?'':' Queda así para los meses siguientes.')+'</small></span></label>'+
-        '<label class="op"><input type="radio" name="rep" value="repartir"><span><strong>Repartir entre los remarcadores</strong><small>Todas las casas tienen remarcador y esto quedó suelto.</small></span></label>')+
-        '<div id="entre"'+(t?'':' hidden')+'><p class="pregunta">¿Entre quiénes?</p>'+
-        (ms.length>1?'<label class="op"><input type="checkbox" id="repTodos"><span><strong>Todos, en partes iguales</strong></span></label>':'')+
-        ms.map(function(o){return '<label class="op"><input type="checkbox" name="quien" value="'+esc(o.id)+'" checked><span><strong>'+esc(o.nombre)+'</strong><small></small></span></label>'}).join('')+'</div>';
-      var qs=[].slice.call(caja.querySelectorAll('[name=quien]')),todos=$('repTodos');
-      function partes(){
-        var n=qs.filter(function(q){return q.checked}).length;
-        qs.forEach(function(q){q.parentNode.querySelector('small').textContent=q.checked?'+'+K(r.sinRegistrar/n)+' kWh':'No paga de esto'});
-        if(todos)todos.checked=n===qs.length;
+      function op(v,titulo,nota,si){return '<label class="op"><input type="radio" name="rep" value="'+v+'"'+(si?' checked':'')+'><span><strong>'+titulo+'</strong><small>'+nota+'</small></span></label>'}
+      caja.innerHTML=(t?'':op('principal','De la casa principal, que no tiene remarcador','Paga los '+kwh+' kWh y su parte de los servicios comunes.'+(datos.pausa?'':' Queda así para los meses siguientes.'),true))+
+        (ms.length>1?op('todos','Todos, en partes iguales','+'+K(r.sinRegistrar/ms.length)+' kWh a cada uno.',t)+op('elegir','Elegir a quién','Uno o varios.')+
+          '<div id="entre" hidden>'+ms.map(function(o){return '<label><input type="checkbox" name="quien" value="'+esc(o.id)+'"><strong>'+esc(o.nombre)+'</strong><small></small></label>'}).join('')+'</div>'
+          :op('todos','A '+esc(ms[0].nombre),'+'+kwh+' kWh.',t));
+      var qs=[].slice.call(caja.querySelectorAll('[name=quien]'));
+      qs.forEach(function(q){q.onchange=function(){
+        var n=qs.filter(function(x){return x.checked}).length;
+        qs.forEach(function(x){x.parentNode.querySelector('small').textContent=x.checked?'+'+K(r.sinRegistrar/n)+' kWh':''});
         $('repError').textContent='';
-      }
-      qs.forEach(function(q){q.onchange=partes});
-      if(todos)todos.onchange=function(){qs.forEach(function(q){q.checked=todos.checked});partes()};
-      caja.querySelectorAll('[name=rep]').forEach(function(x){x.onchange=function(){$('entre').hidden=x.value!=='repartir';$('repError').textContent=''}});
-      partes();
+      }});
+      $('repError').textContent='';
+      caja.querySelectorAll('[name=rep]').forEach(function(x){x.onchange=function(){if($('entre'))$('entre').hidden=x.value!=='elegir';$('repError').textContent=''}});
       $('repartir').onclick=function(){
-        var m=caja.querySelector('[name=rep]:checked');
-        if(m&&m.value==='principal')ponerPrincipal(a,'no');
+        var m=caja.querySelector('[name=rep]:checked').value;
+        if(m==='principal')ponerPrincipal(a,'no');
         else{
           var ids=qs.filter(function(q){return q.checked}).map(function(q){return q.value});
-          if(!ids.length){$('repError').textContent='Marca al menos uno.';return}
-          a.reparto={a:ids.length===qs.length?'todos':ids,kwh:r.sinRegistrar};
+          if(m==='elegir'&&!ids.length){$('repError').textContent='Marca al menos uno.';return}
+          a.reparto={a:m==='todos'||ids.length===qs.length?'todos':ids,kwh:r.sinRegistrar};
         }
         guardar();$('dlgReparto').close();pintarResultado();scrollTo(0,0);
         if(a.principal)avisar('La casa principal paga la diferencia');

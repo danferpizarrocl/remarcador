@@ -186,7 +186,13 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .op{display:flex;gap:12px;align-items:center;min-height:56px;border:1px solid var(--muted);border-radius:12px;padding:8px 14px;margin-top:10px;cursor:pointer;overflow-wrap:anywhere}
 .seg.tres{grid-template-columns:repeat(3,1fr)}
 .revisa{margin:0 0 4px;padding:10px 12px;border-radius:10px;background:var(--toca);font-size:15px;font-weight:600}
-#entre .pregunta{margin:16px 0 0}
+.op:has([name=rep]:checked){border:2px solid var(--fg);padding:7px 13px;background:var(--toca)}
+#entre{padding:4px 4px 0 36px}
+#entre label{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
+#entre label:last-child{border:0}
+#entre input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--fg)}
+#entre strong{font-weight:600;min-width:0}
+#entre small{margin-left:auto;flex:none;color:var(--muted);font-size:15px}
 #pregPri{margin-top:22px}
 #campoCual{margin-top:14px}
 .op input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--fg)}
