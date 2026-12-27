@@ -120,7 +120,7 @@
     var img,w,base,t,b,g,z,segunda=false;
     function pasada(c){
       return w.recognize(limpiar(c),{},{blocks:true,text:false}).then(function(r){
-        t=trozos(r.data.blocks);return Boleta.interpretar([t.items],{ocr:true,tol:t.tol});
+        t=trozos(r.data.blocks);var b=Boleta.interpretar([t.items],{ocr:true,tol:t.tol});if(b)b.ocr=true;return b;
       });
     }
     /* La foto tal como es (sin limpiar), pero derecha, para compararla con lo leído. */
@@ -154,6 +154,7 @@
         if(dos)Object.keys(dos.donde).forEach(function(k){dos.donde[k].p=1});
         if(b&&dos&&!dos.mes){dos.mes=b.mes;dos.periodo=b.periodo;if(b.donde.mes)dos.donde.mes=b.donde.mes}
         if(b&&dos&&!dos.medidor&&b.medidor){dos.medidor=b.medidor;if(b.donde.medidor)dos.donde.medidor=b.donde.medidor}
+        if(b&&dos&&!dos.cliente&&b.cliente){dos.cliente=b.cliente;if(b.donde.cliente)dos.donde.cliente=b.donde.cliente}
         if(b&&dos&&dos.kwh==null){dos.kwh=b.kwh;if(b.donde.kwh)dos.donde.kwh=b.donde.kwh}
         b=dos;
       });

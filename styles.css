@@ -174,6 +174,12 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .valores{margin:12px 0 0}
 .valores button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:400 16px system-ui,Roboto,sans-serif;text-align:left;cursor:pointer}
 .valores b{white-space:nowrap}
+.cuenta button{min-height:44px}
+.linea{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.linea.sub2{border-top:2px solid var(--muted);font-weight:700}
+.cuenta .sub,.cuenta .sub2 span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.cuenta .total{border-top:2px solid var(--fg);align-items:baseline;font-weight:700}
+.cuenta .total b{font-size:25px}
 .fijo{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:4px 16px 16px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:12px}
 .fijo .btn{white-space:nowrap;padding-inline:14px}
 .fijo #revSi{order:1}

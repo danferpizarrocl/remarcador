@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.2';
+var APP_NAME=document.title,APP_VERSION='2.3';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -147,7 +147,8 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     d.showModal();
   }
   function comprobarBoleta(b){
-    var x=deOtraCasa(b);
+    /* El número leído de una foto puede venir mal: se compara cuando lo confirmas en el primer paso. */
+    var x=deOtraCasa(b.ocr&&b.cliente?{}:b);
     if(!x){revisar(b);return}
     avisarOtraCasa(x,false,function(){revisar(b)},function(){b.vistas.forEach(function(c){c.width=c.height=0})});
   }
@@ -288,7 +289,7 @@ var APP_NAME=document.title,APP_VERSION='2.2';
   var DESC=' (descuenta)';
   function pasosDe(b){
     var d=b.donde||{};
-    return [{t:'Período',tipo:'mes',o:b,k:'mes',en:d.mes},{t:'kWh consumidos',tipo:'kwh',o:b,k:'kwh',en:d.kwh}].concat(b.medidor?[{t:'Medidor principal',tipo:'medidor',o:b,k:'medidor',en:d.medidor}]:[],[
+    return [{t:'N° de cliente',tipo:'cliente',o:b,k:'cliente',en:d.cliente},{t:'Período',tipo:'mes',o:b,k:'mes',en:d.mes},{t:'kWh consumidos',tipo:'kwh',o:b,k:'kwh',en:d.kwh}].concat(b.medidor?[{t:'Medidor principal',tipo:'medidor',o:b,k:'medidor',en:d.medidor}]:[],[
       {t:'Electricidad consumida',tipo:'pesos',o:b,k:'elec',en:d.elec},{t:'Total a pagar',tipo:'pesos',o:b,k:'total',en:d.total}],
       Calc.CARGOS.map(function(c){return {t:c.label,resta:c.resta,tipo:'pesos',o:b.cargos,k:c.id,en:d[c.id],cargo:true}}),
         b.otros.map(function(o,i){return {t:o.nombre,tipo:'pesos',o:o,k:'monto',en:d['otro'+i],otro:true}}));
@@ -296,7 +297,7 @@ var APP_NAME=document.title,APP_VERSION='2.2';
   function revisar(b){
     leida=b;b.vistas=b.vistas||[];b.pasos=pasosDe(b);
     /* Zona del detalle: todo lo encontrado, sin contar el período, que está al otro lado de la hoja. */
-    var en=b.pasos.filter(function(p){return p.en&&p.k!=='mes'&&p.k!=='kwh'&&p.k!=='medidor'}),v=en.length?en[en.length-1].en.p:0;
+    var en=b.pasos.filter(function(p){return p.en&&p.k!=='mes'&&p.k!=='kwh'&&p.k!=='medidor'&&p.k!=='cliente'}),v=en.length?en[en.length-1].en.p:0;
     var cajas=[];en.forEach(function(p){if(p.en.p===v)p.en.l.forEach(function(l){cajas=cajas.concat(l)})});
     b.zona=cajas.length&&b.vistas[v]?{v:v,c:Visor.unir(cajas)}:null;
     pantalla('');$('dlgBoleta').showModal();revInicio();
@@ -334,14 +335,14 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     return p.tipo==='kwh'?K(p.o[p.k])+' kWh':P(p.o[p.k]);
   }
   function nombreDe(p){return p.otro?p.o.nombre||'Otro cobro':p.t}
-  /* Los datos se confirman en pocos pasos: los que van juntos en la boleta se revisan juntos, y el total al final. */
+  /* Los datos se confirman en pocos pasos: primero de quién es la boleta, y al final la cuenta completa hasta el total a pagar. */
   function etapas(){
     var g={},l=[];
     leida.pasos.forEach(function(p){
-      var c=p.cargo||p.otro?'serv':p.k==='elec'?'kwh':p.k;
+      var c=p.cargo||p.otro||p.k==='total'?'serv':p.k==='elec'?'kwh':p.k;
       (g[c]=g[c]||[]).push(p);
     });
-    [['mes','Período'],['kwh','Electricidad consumida'],['medidor','Medidor principal'],['serv','Servicios comunes'],['total','Total a pagar']].forEach(function(x){if(g[x[0]])l.push({c:x[0],t:x[1],ps:g[x[0]]})});
+    [['cliente','N° de cliente'],['mes','Período'],['kwh','Electricidad consumida'],['medidor','Medidor principal'],['serv','Cobros y total']].forEach(function(x){if(g[x[0]])l.push({c:x[0],t:x[1],ps:g[x[0]]})});
     return l;
   }
   function cabecera(){
@@ -352,7 +353,8 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     var b=leida,z=b.zona;if(!z)return;
     $('visor').appendChild(visor.cv);
     if(!p.en){visor.ir(b.vistas[z.v],z.c);return}
-    var u=Visor.unir([].concat.apply([],p.en.l)),w=u.x1-u.x0;
+    var u=Visor.unir([].concat.apply([],p.en.l)),w=u.x1-u.x0,an=b.vistas[p.en.p].width*.4;
+    if(p.k==='cliente'&&w<an){u={x0:u.x0-(an-w)/2,x1:u.x1+(an-w)/2,y0:u.y0,y1:u.y1};w=an}
     if(p.en.p===z.v&&u.x0>=z.c.x0-2&&u.x1<=z.c.x1+2)u=z.c;else u={x0:u.x0-w*.08,x1:u.x1+w*.08,y0:u.y0,y1:u.y1};
     visor.ir(b.vistas[p.en.p],u,p.en.l);
   }
@@ -361,8 +363,9 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     if(e<0){revInicio();return}
     if(e>=l.length){revFin();return}
     b.e=e;
-    var et=l[e],p=et.ps[0],falta=et.ps.find(function(x){return x.tipo!=='mes'&&x.o[x.k]==null&&!sinVer(x)}),cuerpo;
+    var et=l[e],p=et.ps[0],falta=et.ps.find(function(x){return x.tipo!=='mes'&&x.tipo!=='cliente'&&x.o[x.k]==null&&!sinVer(x)}),cuerpo;
     if(et.c==='serv')cuerpo=cuerpoServicios(et);
+    else if(et.c==='cliente')cuerpo=cuerpoCliente();
     else{
       var v=p.o[p.k];
       cuerpo='<p class="preg" id="revPregunta">'+(p.tipo==='mes'?(b.mes?'¿El período es este?':'No encontré el período. ¿La boleta es de este mes?')
@@ -374,10 +377,12 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     }
     pantalla(cabecera()+cuerpo+
       (falta?'<button class="btn" id="revCorregir" data-foco>'+ic('corregir')+'Escribir el dato</button><button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button>'
-        :(et.c==='serv'?'<div class="fijo">':'')+'<button class="btn" id="revSi" data-foco>'+ic('listo')+'Sí, está bien</button>'+(et.c==='serv'?'<button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button></div>'
-          :'<div class="par pie"><button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button><button class="btn sec" id="revCorregir">'+ic('corregir')+'Corregir</button></div>')));
+        :(et.c==='serv'?'<div class="fijo">':'')+'<button class="btn" id="revSi" data-foco>'+ic(et.c==='cliente'&&!b.cliente?'flecha':'listo')+(et.c==='cliente'&&!b.cliente?'Seguir sin el número':'Sí, está bien')+'</button>'+(et.c==='serv'?'<button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button></div>'
+          :'<div class="par pie"><button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button><button class="btn sec" id="revCorregir">'+ic('corregir')+(et.c==='cliente'&&!b.cliente?'Escribirlo':'Corregir')+'</button></div>')));
     mostrarEnBoleta(et.c==='serv'?{}:et.c==='kwh'&&!p.en?et.ps[1]:p);
     if($('revSi'))$('revSi').onclick=function(){
+      var x=et.c==='cliente'&&b.cliente&&deOtraCasa({cliente:b.cliente});
+      if(x){avisarOtraCasa(x,!b.ocr,function(){p.ok=true;seguir()},function(){});return}
       et.ps.forEach(function(x){if(sinVer(x))x.o[x.k]=0;x.ok=true});
       if(p.tipo==='mes'&&!b.mes)b.mes=datos.actual.mes;
       seguir();
@@ -386,16 +391,30 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     if($('revCorregir'))$('revCorregir').onclick=function(){revCorregir(b.pasos.indexOf(falta||p))};
     conectarValores();
   }
+  function cuerpoCliente(){
+    var c=leida.cliente,n=esc(datos.nombre);
+    return '<p class="preg" id="revPregunta">'+(c?'¿Este dato está bien?':'No encontré el número de cliente. Puedes escribirlo o seguir sin él.')+'</p>'+
+      (c?'<p class="valor"><small>Número de cliente</small>'+esc(c)+'</p>'+(simulando?'':igualNum(c,datos.cliente)?'<p class="estado ok" id="revCliente">Es el de '+n+'</p>'
+        :datos.cliente?'<p class="estado mal" id="revCliente">El de '+n+' es '+esc(datos.cliente)+'</p>':'<p class="nota" id="revCliente">Quedará guardado en '+n+', para avisarte si cargas la boleta de otra casa.</p>'):'');
+  }
   /* Un cargo que no se vio en la boleta: vale 0 si nadie dice otra cosa. */
   function sinVer(p){return !!p.cargo&&!p.en&&!p.o[p.k]}
   function filaValor(p,t,v){return '<button type="button" data-p="'+leida.pasos.indexOf(p)+'"><span>'+esc(t)+'</span><b>'+v+'</b></button>'}
   function conectarValores(){$('revCuerpo').querySelectorAll('[data-p]').forEach(function(x){x.onclick=function(){revCorregir(+x.dataset.p)}})}
+  /* La cuenta en orden: cobros, descuentos, servicios comunes, electricidad y total. */
   function cuerpoServicios(et){
-    function fila(p){var v=p.o[p.k],menos=p.otro?p.o.resta:p.resta;return filaValor(p,nombreDe(p),v==null?sinVer(p)?'$0':'Falta':(menos&&v?'−':'')+P(v))}
-    var si=et.ps.filter(function(p){return !sinVer(p)}),no=et.ps.filter(sinVer),cargos=si.filter(function(p){return p.cargo}),otros=si.filter(function(p){return p.otro});
-    return '<p class="preg" id="revPregunta">¿Estos cobros están bien? Toca uno para corregirlo.</p><div class="valores">'+cargos.map(fila).join('')+
-      (otros.length?'<p class="sub">Otros</p>'+otros.map(fila).join(''):'')+'</div>'+
-      '<dl class="datos"><div class="suma"><dt>Suma</dt><dd>'+P(Calc.sumarDetalle(leida))+'</dd></div></dl>'+
+    var b=leida,tot=et.ps.find(function(p){return p.k==='total'}),ps=et.ps.filter(function(p){return p!==tot}),no=ps.filter(sinVer),si=ps.filter(function(p){return !sinVer(p)});
+    function menos(p){return !!(p.otro?p.o.resta:p.resta)}
+    function fila(p){var v=p.o[p.k];return filaValor(p,nombreDe(p),v==null?sinVer(p)?'$0':'Falta':(menos(p)&&v?'−':'')+P(v))}
+    function suma(l){return l.reduce(function(t,p){return t+(p.o[p.k]||0)},0)}
+    function linea(t,v,c){return '<div class="linea'+(c||'')+'"><span>'+t+'</span><b>'+v+'</b></div>'}
+    var mas=si.filter(function(p){return !menos(p)}),des=si.filter(menos),com=suma(mas)-suma(des),tiene=ps.every(function(p){return p.o[p.k]!=null||sinVer(p)})&&b.elec!=null&&b.total!=null,dif=tiene?Math.round(com+b.elec-b.total):0;
+    return '<p class="preg" id="revPregunta">¿La cuenta está bien? Toca un cobro para corregirlo.</p><div class="valores cuenta">'+
+      '<p class="sub">Cobros</p>'+mas.map(fila).join('')+linea('Subtotal',P(suma(mas)),' sub2')+
+      (des.length?'<p class="sub">Descuentos</p>'+des.map(fila).join('')+linea('Total descuentos',(suma(des)?'−':'')+P(suma(des)),' sub2'):'')+
+      '<p class="sub">Resultado</p>'+linea('Servicios comunes',P(com))+(b.elec!=null?linea('Electricidad consumida',(b.elec<0?'':'+ ')+P(b.elec)):'')+
+      filaValor(tot,'Total a pagar',b.total==null?'Falta':P(b.total)).replace('<button','<button class="total"')+'</div>'+
+      (tiene?'<p class="estado '+(dif?'mal':'ok')+'" id="revCuenta">'+(dif?'La cuenta da '+P(com+b.elec)+' y la boleta dice '+P(b.total):'Igual que la boleta')+'</p>':'')+
       (no.length?'<details><summary>No aparecen en la boleta ('+no.length+')</summary><div class="valores">'+no.map(fila).join('')+'</div></details>':'');
   }
   /* Al corregir desde el final, vuelve al final si todo lo demás ya está confirmado. */
@@ -406,9 +425,10 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     var b=leida,p=b.pasos[i],o=p.o,r=!!o.resta,par=p.k==='kwh'||p.k==='elec',ls=etapas(),fin=b.e>=ls.length;
     b.e=ls.findIndex(function(x){return x.ps.indexOf(p)>=0});
     /* Lo que se ve en grupo vuelve a su grupo; desde el final, vuelve al final. */
-    var listo=function(){if(b.volver)seguir();else if(par||p.cargo||p.otro)revPaso(b.e);else seguir()};
+    var listo=function(){if(b.volver)seguir();else if(par||p.cargo||p.otro||p.k==='total')revPaso(b.e);else seguir()};
     var campo=function(id,t,attr){return '<label class="campo"><span>'+t+'</span><input id="'+id+'" autocomplete="off" '+attr+'></label>'};
     pantalla(cabecera()+(p.tipo==='mes'?(datos.pausa?'':campo('cMes','Mes de la boleta','type="month"'))+'<div class="par">'+campo('cDesde','Desde','type="date"')+campo('cHasta','Hasta','type="date"')+'</div>'
+        :p.tipo==='cliente'?campo('cCliente','N° de cliente','inputmode="numeric" maxlength="15"')
         :p.tipo==='medidor'?campo('cNumero','Número del medidor','inputmode="numeric" maxlength="15"')+'<div class="par">'+campo('cAnt','Lectura anterior','inputmode="decimal"')+campo('cAct','Lectura actual','inputmode="decimal"')+'</div>'
         :par?campo('cKwh','kWh consumidos','inputmode="decimal" placeholder="0"')+campo('cElec','Electricidad consumida ($)','inputmode="numeric" placeholder="0"')
         :(p.otro?campo('cNombre','¿Qué es?','maxlength="60" placeholder="Ej.: Subsidio eléctrico"'):'')+
@@ -422,6 +442,8 @@ var APP_NAME=document.title,APP_VERSION='2.2';
       if($('cMes'))$('cMes').value=b.mes||datos.actual.mes;
       if(b.periodo){$('cDesde').value=b.periodo.desde;$('cHasta').value=b.periodo.hasta}
       $('cHasta').onchange=function(){if(this.value&&$('cMes'))$('cMes').value=this.value.slice(0,7)};
+    }else if(p.tipo==='cliente'){
+      $('cCliente').value=b.cliente||'';$('cCliente').focus({preventScroll:true});
     }else if(p.tipo==='medidor'){
       $('cNumero').value=b.medidor.n||'';$('cAnt').value=K(b.medidor.anterior);$('cAct').value=K(b.medidor.actual);
     }else if(par){
@@ -447,6 +469,8 @@ var APP_NAME=document.title,APP_VERSION='2.2';
         if((de||a)&&!(de&&a&&de<a))return mal('Revisa las fechas: falta una o están al revés.');
         if(a&&$('cMes')&&a.slice(0,7)!==m)return mal('El mes debe ser el de la fecha "Hasta".');
         b.mes=m;b.periodo=de?{desde:de,hasta:a}:null;
+      }else if(p.tipo==='cliente'){
+        b.cliente=digitos($('cCliente').value)||null;b.ocr=false;p.ok=false;revPaso(b.e);return;
       }else if(p.tipo==='medidor'){
         var an=Calc.leerKwh($('cAnt').value),ac=Calc.leerKwh($('cAct').value);
         if(an==null||ac==null)return mal('Escribe las dos lecturas del medidor.');
@@ -476,15 +500,16 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     var b=leida,r=estadoLeida(),n=b.pasos.length;
     b.e=etapas().length;b.volver=true;
     if(r.ok&&b.pasos.every(function(p){return p.ok})){
+      n=b.pasos.filter(function(p){return p.o[p.k]!=null}).length;
       pantalla('<div class="centro"><div class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Boleta revisada</h2><p class="nota">Confirmaste los '+n+' datos.</p></div>'+
-        dl([[b.periodo?'Período':'Mes',b.periodo?periodoTexto(b.periodo):mesTexto(b.mes||datos.actual.mes)],['Consumo',K(b.kwh)+' kWh'],['Electricidad',P(b.elec)],['Servicios comunes',P(r.comunes)],['Total a pagar',P(b.total),1]])+
+        dl([[b.periodo?'Período':'Mes',b.periodo?periodoTexto(b.periodo):mesTexto(b.mes||datos.actual.mes)],['Consumo',K(b.kwh)+' kWh'],['Electricidad',P(b.elec)],['Cada kWh',P(b.elec/b.kwh,2)],['Servicios comunes',P(r.comunes)],['Total a pagar',P(b.total),1]])+
         '<p class="estado ok centro" id="revEstado">Todo cuadra: OK 👍</p><button class="btn" id="terminar" data-foco>'+ic('medidor')+'Seguir con las lecturas</button><button class="btn sec" id="revAtras">'+ic('deshacer')+'Volver a revisar</button>');
       $('terminar').onclick=usarLeida;$('revAtras').onclick=function(){revPaso(b.e-1)};
       return;
     }
     pantalla('<h2>Todavía no cuadra</h2><p class="estado mal" id="revEstado">'+esc(r.falta.length?'Faltan datos por completar.':textoEstado(r))+'</p>'+
       '<p class="nota">El detalle suma '+P(r.detalle)+(r.comunes==null?'':' y debería sumar '+P(r.comunes)+' (total menos electricidad)')+'. Toca el dato que quieras corregir.</p>'+
-      '<div class="valores">'+b.pasos.map(function(p,i){return p.tipo==='mes'||p.tipo==='medidor'?'':'<button type="button" data-p="'+i+'"><span>'+esc(nombreDe(p)+((p.otro?p.o.resta:p.resta)?DESC:''))+'</span><b>'+(p.o[p.k]==null?'Falta':valorDe(p))+'</b></button>'}).join('')+'</div>'+
+      '<div class="valores">'+b.pasos.map(function(p,i){return p.tipo==='mes'||p.tipo==='medidor'||p.tipo==='cliente'?'':'<button type="button" data-p="'+i+'"><span>'+esc(nombreDe(p)+((p.otro?p.o.resta:p.resta)?DESC:''))+'</span><b>'+(p.o[p.k]==null?'Falta':valorDe(p))+'</b></button>'}).join('')+'</div>'+
       '<button class="btn" id="faltaCobro">'+ic('mas')+'Agregar un cobro que falta</button><button class="btn sec" id="cancelarBoleta">Cancelar</button>');
     conectarValores();
     $('faltaCobro').onclick=function(){
@@ -503,7 +528,7 @@ var APP_NAME=document.title,APP_VERSION='2.2';
     var a=datos.actual;
     if(leida.mes&&!datos.pausa)a.mes=leida.mes;
     ['kwh','elec','total','cargos','otros','periodo','medidor'].forEach(function(k){a[k]=leida[k]});
-    if(leida.cliente){a.cliente=leida.cliente;if(!simulando&&!datos.cliente)datos.cliente=leida.cliente}
+    if(leida.cliente&&!(leida.ocr&&!leida.pasos[0].ok)){a.cliente=leida.cliente;if(!simulando&&!datos.cliente)datos.cliente=leida.cliente}
     guardar();guardarBoleta(leida.original);pintarMes();$('dlgBoleta').close();avisar('Boleta lista. Ahora ingresa las lecturas.');
     $('dibMes').scrollIntoView({block:'start'});scrollBy(0,-60);
   }

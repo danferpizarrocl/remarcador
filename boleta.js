@@ -160,7 +160,14 @@
       m=ubicar(paginas,/^periodo de lectura: ?[\d/]{10} ?- ?[\d/]{10}/,tol);if(m)b.donde.mes=m;
     }
 
-    if(!ocr)b.cliente=buscarCliente(paginas,texto);
+    b.cliente=buscarCliente(paginas,texto);
+    if(b.cliente){
+      var ci=null,pd=Object.keys(b.donde).map(function(k){return b.donde[k].p});
+      paginas.forEach(function(p,n){p.forEach(function(i){
+        if(i.caja&&i.str.replace(/\D/g,'')===b.cliente&&(!ci||pd.indexOf(ci.p)<0&&pd.indexOf(n)>=0))ci={p:n,l:[[i.caja]]};
+      })});
+      if(ci)b.donde.cliente=ci;
+    }
     m=buscarMedidor(paginas,tol);
     if(m){b.medidor=m.m;if(m.en.l.length)b.donde.medidor=m.en}
 

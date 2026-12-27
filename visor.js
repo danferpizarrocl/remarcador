@@ -23,6 +23,14 @@
       if(!lineas||!a)return;
       var px=function(c){return {x:W/2+(c.x0-v.cx)*v.e,y:H/2+(c.y0-v.cy)*v.e,w:(c.x1-c.x0)*v.e,h:(c.y1-c.y0)*v.e}};
       var m=lineas.map(function(l){var p=px(unir(l));return {x:p.x-5,y:p.y-4,w:p.w+10,h:p.h+8}});
+      /* Marcos que se pisan: uno solo que los abarca. */
+      for(var i=0;i<m.length;i++)for(var j=i+1;j<m.length;j++){
+        var p=m[i],q=m[j];
+        if(p.x<q.x+q.w+3&&q.x<p.x+p.w+3&&p.y<q.y+q.h+3&&q.y<p.y+p.h+3){
+          var x0=Math.min(p.x,q.x),y0=Math.min(p.y,q.y);
+          m[i]={x:x0,y:y0,w:Math.max(p.x+p.w,q.x+q.w)-x0,h:Math.max(p.y+p.h,q.y+q.h)-y0};m.splice(j,1);i=-1;break;
+        }
+      }
       x.globalAlpha=a;x.beginPath();x.rect(0,0,W,H);m.forEach(function(p){redondo(x,p.x,p.y,p.w,p.h,6)});
       x.fillStyle='rgba(18,38,63,.32)';x.fill('evenodd');
       x.strokeStyle=COLOR;x.lineWidth=3;x.beginPath();m.forEach(function(p){redondo(x,p.x,p.y,p.w,p.h,6)});x.stroke();
@@ -32,8 +40,11 @@
         var s=g.reduce(function(t,c){return t+c.x1-c.x0+(c.y1-c.y0)*.2},0),h=Math.max.apply(null,g.map(function(c){return c.y1-c.y0}));
         f=Math.min(f,(LW-28-(g.length-1)*10)/s,34/h);
       });
+      /* La lupa va debajo del marco y se achica si no cabe, para no taparlo. */
+      var ly=Math.max.apply(null,m.map(function(p){return p.y+p.h}))+14,alto=gs.reduce(function(t,g){return t+Math.max.apply(null,g.map(function(c){return (c.y1-c.y0)*1.3}))},0);
+      f=Math.min(f,Math.max(40,H-8-ly-20)/alto);
       var hs=gs.map(function(g){return Math.max.apply(null,g.map(function(c){return (c.y1-c.y0)*1.3*f}))});
-      var lh=hs.reduce(function(s,h){return s+h},0)+20,ly=Math.max.apply(null,m.map(function(p){return p.y+p.h}))+14;
+      var lh=hs.reduce(function(s,h){return s+h},0)+20;
       ly=Math.max(8,Math.min(ly,H-lh-8));
       x.shadowColor='rgba(18,38,63,.4)';x.shadowBlur=18;x.shadowOffsetY=6;x.fillStyle='#fff';
       x.beginPath();redondo(x,12,ly,LW,lh,13);x.fill();x.shadowColor='transparent';x.stroke();
