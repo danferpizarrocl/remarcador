@@ -44,6 +44,7 @@
   <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
   <symbol id="i-corregir" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
   <symbol id="i-simular" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L5 18.500A1.700 1.700 0 0 0 6.500 21h11a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9"/></symbol>
+<symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5 22 20.5H2Z"/><path d="M12 10v5M12 17.8v.1"/></symbol>
 </defs></svg>
 <div class="splash" id="splash" aria-hidden="true">
   <img src="icon.svg" alt="" width="220" height="220">
@@ -53,7 +54,7 @@
 
 <header>
   <img src="icon.svg" alt="" width="52" height="52">
-  <div><h1 data-nombre></h1><p data-version></p><p id="hogarActual" hidden></p></div>
+  <div><h1 data-nombre></h1><p data-version></p></div>
   <button id="ajustes" type="button" aria-label="Ajustes" title="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
   <button id="tema" type="button">
     <svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
@@ -62,7 +63,9 @@
 </header>
 
 <main>
+  <div id="barraCasa"><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg><b id="hogarActual"></b><button type="button" id="cambiarCasa"></button></div>
   <div id="banda" role="status" hidden><p></p><button type="button"></button></div>
+  <section id="v-casas" hidden></section>
   <section id="v-mes">
     <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-mes"/></svg>Mes de la boleta</span><input type="month" id="mes"></label>
 
@@ -122,7 +125,7 @@
 <dialog id="dlgHogar" aria-labelledby="hogarTitulo">
   <h2 id="hogarTitulo"></h2>
   <p class="nota" id="hogarNota"></p>
-  <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg>Nombre del hogar</span><input id="hogarNombre" maxlength="30" autocomplete="off"></label>
+  <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg>Nombre de la casa</span><input id="hogarNombre" maxlength="30" autocomplete="off"></label>
   <p class="pregunta" id="cuantos">¿Cuántos remarcadores tiene?</p>
   <div class="seg cuatro" role="group" aria-labelledby="cuantos">
     <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="mas">Más</button>
@@ -151,6 +154,7 @@
   <button class="btn" id="repartir"><svg class="ic" aria-hidden="true"><use href="#i-repartir"/></svg>Repartir</button>
   <button class="btn sec" id="cancelarReparto">Cancelar</button>
 </dialog>
+<dialog id="dlgEliminar" aria-labelledby="elimTitulo"><div id="elimCuerpo"></div></dialog>
 <dialog id="dlgConfirma">
   <p id="confTexto"></p>
   <button class="btn" id="confSi"></button>
