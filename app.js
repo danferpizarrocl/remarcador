@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='1.0';
+var APP_NAME=document.title,APP_VERSION='0.1';
 (function(){
   'use strict';
   var CLAVE='remarcador.datos',MIN=2,$=function(id){return document.getElementById(id)};
