@@ -21,7 +21,8 @@
 
   /* guardado = mes del historial: se muestra tal como se guardó, sin exigir el detalle (obligatorio desde la 0.2). */
   /* m = {kwh, elec, total, cargos:{}, otros:[{nombre,monto,resta}], medidores:[{id,nombre,anterior,actual}],
-     reparto:{a:'todos'|id, kwh}, principal:true si el resto de la boleta lo paga la casa principal} ; vacío = null */
+     reparto:{a:'todos'|id|[ids], kwh}, principal:true si el resto de la boleta lo paga la casa principal,
+     casaRem:id del remarcador de la casa principal, si tiene, sinPrincipal:true si no hay casa principal} ; vacío = null */
   function calcular(m,guardado){
     var r={falta:[],errores:[],completo:false,medidores:[]},n=m.medidores.length+(m.principal?1:0);
     r.partes=n;
@@ -51,6 +52,7 @@
     r.boletaLista=!r.falta.length&&!r.errores.length;
     m.medidores.forEach(function(x){
       var o={id:x.id,nombre:x.nombre,anterior:x.anterior,actual:x.actual};
+      if(!m.principal&&x.id===m.casaRem)o.casa=true;
       if(!esNum(x.anterior))r.falta.push('Lectura anterior de '+x.nombre);
       if(!esNum(x.actual))r.falta.push('Lectura actual de '+x.nombre);
       if(esNum(x.anterior)&&esNum(x.actual)){
@@ -74,9 +76,9 @@
       r.sinRegistrar=0;
     }
     /* El reparto vale solo para la diferencia con que se autorizó: si cambia una lectura, hay que decidir de nuevo. */
-    var p=m.reparto,a=p&&r.sinRegistrar>0&&p.kwh===r.sinRegistrar?(p.a==='todos'?r.medidores:r.medidores.filter(function(o){return o.id===p.a})):[];
+    var p=m.reparto,a=p&&r.sinRegistrar>0&&p.kwh===r.sinRegistrar?(p.a==='todos'?r.medidores:r.medidores.filter(function(o){return [].concat(p.a).indexOf(o.id)>=0})):[];
     a.forEach(function(o){o.extra=r.sinRegistrar/a.length});
-    r.repartido=a.length>0;r.repartidoA=r.repartido&&p.a!=='todos'?a[0].nombre:null;
+    r.repartido=a.length>0;r.repartidoA=r.repartido&&p.a!=='todos'?a.map(function(o){return o.nombre}):null;
 
     r.totalRemarcadores=0;
     r.medidores.forEach(function(o){

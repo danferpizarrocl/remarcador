@@ -13,18 +13,21 @@
 
   /* La casa principal, grande y arriba, con el medidor adentro. A la izquierda el total; a la derecha, lo que gastó ella (solo si tiene consumo propio). */
   function casaPrincipal(central,o,mini,izq,c){
-    var w=mini?29:60,y=4,r=mini?20:42,h=mini?58:152,b=y+h,k=mini?.4:1,mx=c-(mini?12:24),my=mini?31:74,s='';
+    var rem=o&&o.i2,off=rem&&o.e==='espera',pa=mini?21:rem?46:54,w=mini?29:60,y=4,r=mini?20:42,h=mini?58:152,b=y+h,k=mini?.4:1,mx=c-(mini?12:24),my=mini?31:74,s='';
     s+='<path class="casa grande" stroke-width="'+(mini?2:3.2)+'" d="M'+(c-w)+' '+(y+r)+'L'+c+' '+y+'L'+(c+w)+' '+(y+r)+'V'+b+'H'+(c-w)+'Z"/>'+
-      '<rect class="puerta" x="'+(c+(mini?6:14))+'" y="'+(b-(mini?21:54))+'" width="'+(mini?11:27)+'" height="'+(mini?21:54)+'" rx="2"/>'+
+      '<rect class="puerta" x="'+(c+(mini?6:14))+'" y="'+(b-pa)+'" width="'+(mini?11:27)+'" height="'+pa+'" rx="2"/>'+
       '<rect class="central" x="'+(mx-22*k)+'" y="'+my+'" width="'+44*k+'" height="'+52*k+'" rx="'+8*k+'"/><rect x="'+(mx-15*k)+'" y="'+(my+7*k)+'" width="'+30*k+'" height="'+13*k+'" rx="'+3*k+'" fill="#fff"/>'+rayo(mx,my+36*k,.88*k,AMA);
+    if(rem&&mini)s+='<rect x="'+(c+6)+'" y="25" width="11" height="13" rx="2" fill="'+AMA+'" stroke="'+AZUL+'" stroke-width="1.4"/>';
     if(mini)return s;
+    if(rem)s+='<g'+(off?' opacity=".45"':'')+'><rect x="'+(c+14.5)+'" y="66" width="26" height="35" rx="4" fill="'+AMA+'" stroke="'+AZUL+'" stroke-width="2"/><rect x="'+(c+19.5)+'" y="71" width="16" height="8" rx="2" fill="'+AZUL+'"/>'+rayo(c+27.5,90.5,.62,AZUL)+'</g>'+
+      (o.e==='ok'?'<circle cx="'+(c+43)+'" cy="100" r="9" fill="#0B6B4F"/><path d="M'+(c+38.5)+' 100l3.5 3.5 5.5-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':'');
     central.forEach(function(t,i){s+=txt(c-w-8,58+i*17,t,i?13:12.5,i===1?500:700,i===1?'suave':'fuerte','end')});
     (izq||[]).forEach(function(t,i){s+=txt(c-w-8,133+i*16,t,12,500,'suave','end')});
-    if(o)['Casa principal','su consumo',o.a,o.b].forEach(function(t,i){s+=txt(c+w+8,58+i*(i>2?19:17),t,i===3?16:13,i===1?500:i===3?800:700,i===1?'suave':'fuerte','start')});
-    return s;
+    if(o)['Casa principal',rem?'su remarcador':'su consumo',o.a,o.b].forEach(function(t,i){s+=txt(c+w+8,58+i*(i>2?19:17),t,i===3?16:13,i===1?500:i===3?800:700,i===1?'suave':'fuerte','start')});
+    return rem&&o.i!=null?'<g role="button" tabindex="0" data-med="'+o.i+'" aria-label="'+esc('Casa principal: '+(o.a||'')+'. Ir a sus lecturas')+'">'+s+'</g>':s;
   }
 
-  /* nodos = [{n:nombre, a:línea chica, b:línea fuerte, e:'ok'|'toca'|'espera', p:casa principal, i:índice para tocar}] */
+  /* nodos = [{n:nombre, a:línea chica, b:línea fuerte, e:'ok'|'toca'|'espera', p:casa principal, i2:la casa principal tiene remarcador, i:índice para tocar}] */
   function dibujar(central,nodos,mini,izq){
     var resto=0,pri=nodos.find(function(o){return o.p});
     nodos=nodos.filter(function(o){return o!==pri});
@@ -33,7 +36,7 @@
     var y0=4+(mini?58:152),sep=mini?16:30,f=nodos.some(function(o){return o.b});
     var alto=mini?64:f?152:134,filas=[],s='',mg=n>por?(mini?6:14):0,cx=function(i,m){return mg+(W-mg)*(i+.5)/m},yb=y0+sep/2;
     for(var i=0;i<n;i+=por)filas.push(nodos.slice(i,i+por));
-    s+='<path class="cable" d="M'+W/2+' '+y0+'V'+yb+'"/>';
+    if(n)s+='<path class="cable" d="M'+W/2+' '+y0+'V'+yb+'"/>';
     filas.forEach(function(fila,j){
       var y=yb+j*alto,m=j?por:fila.length,fin=cx(fila.length-1,m),borde=mini?2:4;
       if(j)s+='<path class="cable" d="M'+W/2+' '+(y-alto)+'H'+borde+'V'+y+'H'+fin+'"/>';
@@ -53,7 +56,7 @@
       });
     });
     s+=casaPrincipal(central,pri,mini,izq,W/2);
-    var H=yb+(filas.length-1)*alto+sep/2+(mini?44:f?130:112);
+    var H=n?yb+(filas.length-1)*alto+sep/2+(mini?44:f?130:112):y0+6;
     return '<svg class="instalacion" viewBox="0 0 '+W+' '+H+'" '+(mini?'width="'+W+'" height="'+H+'" aria-hidden="true"':'role="group" aria-label="Dibujo de la instalación"')+'>'+s+'</svg>';
   }
   root.Instalacion={dibujar:dibujar};

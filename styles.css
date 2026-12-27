@@ -32,7 +32,7 @@ h2{font-size:20px;margin:26px 0 10px}
 .campo{display:block;margin:0 0 16px}
 .campo span{display:block;font-weight:600}
 .campo small{display:block;color:var(--muted);font-size:14px;line-height:1.35}
-input{width:100%;min-height:50px;margin-top:6px;padding:10px 12px;font:inherit;font-size:19px;font-variant-numeric:tabular-nums;color:var(--fg);background:var(--bg);border:1px solid var(--muted);border-radius:10px}
+input,select{width:100%;min-height:50px;margin-top:6px;padding:10px 12px;font:inherit;font-size:19px;font-variant-numeric:tabular-nums;color:var(--fg);background:var(--bg);border:1px solid var(--muted);border-radius:10px}
 .tarjeta>.campo:last-child{margin-bottom:0}
 :focus-visible{outline:3px solid var(--marca);outline-offset:2px}
 .par{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -184,6 +184,11 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 .fila small{display:block;color:var(--muted);font-size:14px}
 #v-ajustes h3+.interruptor{margin-top:0;padding-top:0;border-top:0}
 .op{display:flex;gap:12px;align-items:center;min-height:56px;border:1px solid var(--muted);border-radius:12px;padding:8px 14px;margin-top:10px;cursor:pointer;overflow-wrap:anywhere}
+.seg.tres{grid-template-columns:repeat(3,1fr)}
+.revisa{margin:0 0 4px;padding:10px 12px;border-radius:10px;background:var(--toca);font-size:15px;font-weight:600}
+#entre .pregunta{margin:16px 0 0}
+#pregPri{margin-top:22px}
+#campoCual{margin-top:14px}
 .op input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--fg)}
 .op small{display:block;color:var(--muted);font-size:14px}
 .btn:disabled{opacity:.6}
