@@ -1,18 +1,31 @@
 /* La versión viene de APP_VERSION (app.js) a través de sw.js?v=… */
 const PREFIJO='remarcador-v';
 const CACHE=PREFIJO+(new URL(self.location).searchParams.get('v')||'0');
-const FILES=['./','index.html','styles.css','calc.js','boleta.js','imagen.js','vendor/pdf.js','vendor/pdf.worker.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const FILES=['./','index.html','styles.css','calc.js','boleta.js','foto.js','imagen.js','vendor/pdf.js','vendor/pdf.worker.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
+/* El lector de fotos pesa varios MB: se guarda aparte la primera vez que se usa y no se vuelve a bajar en cada versión.
+   Si se cambia algo en vendor/ocr, hay que subir este número. */
+const OCR='remarcador-ocr-1';
 /* Solo borra cachés de esta app: las otras apps comparten el mismo dominio. */
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PREFIJO)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('remarcador-')&&k!==CACHE&&k!==OCR).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 /* Con internet trae la versión más nueva; sin internet (o muy lento) usa la copia guardada. */
 self.addEventListener('fetch',e=>{
   const r=e.request;
   if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  if(new URL(r.url).pathname.includes('/vendor/ocr/')){
+    e.respondWith((async()=>{
+      const c=await caches.open(OCR),ya=await c.match(r.url);
+      if(ya)return ya;
+      const res=await fetch(r.url);
+      if(res.ok)await c.put(r.url,res.clone());
+      return res;
+    })());
+    return;
+  }
   e.respondWith((async()=>{
     const c=await caches.open(CACHE),copia=()=>c.match(r,{ignoreSearch:true});
     const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),4000);

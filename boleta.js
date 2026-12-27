@@ -1,4 +1,4 @@
-/* Lee la boleta de luz (formato CGE) desde un PDF. Todo ocurre en el celular: el archivo no se envía ni se guarda. */
+/* Entiende la boleta de luz (formato CGE) y la lee desde un PDF; las fotos llegan por foto.js. Todo ocurre en el celular: el archivo no se envía ni se guarda. */
 (function(root){
   function plano(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
   /* Monto al final de la línea: "$ 1.077", "$ - 5.204", "$ -5.133" */
@@ -7,35 +7,76 @@
     if(!m||l.indexOf('$')<0)return null;
     return {nombre:m[1].replace(/\$/g,'').trim(),monto:Number(m[3].replace(/\./g,'')),resta:m[2]==='-'};
   }
+  /* Nombres conocidos: en una foto pueden venir con letras cambiadas ("Administracién"). */
+  var NOMBRES=['administracion del servicio','transporte de electricidad','electricidad consumida','arriendo de medidor',
+    'ajuste para facilitar el pago en efectivo, mes anterior','ajuste para facilitar el pago en efectivo, mes actual','subsidio electrico',
+    'total exento','total neto','19% iva','total boleta','saldo anterior','total a pagar','detalle de mi cuenta','mi consumo en el mes actual'];
+  /* Letras distintas entre el nombre n y el comienzo de t; largo = cuánto de t ocupa. */
+  function comienzo(n,t){
+    var p=[],i,j;t=t.slice(0,n.length+3);
+    for(j=0;j<=t.length;j++)p[j]=j;
+    for(i=1;i<=n.length;i++){var d=p[0];p[0]=i;for(j=1;j<=t.length;j++){var x=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,d+(n[i-1]===t[j-1]?0:1));d=x}}
+    for(i=0,j=1;j<=t.length;j++)if(p[j]<p[i])i=j;
+    return {d:p[i]/n.length,largo:i};
+  }
+  function corregir(t){
+    var mejor=null,dm=.26,l=0;
+    NOMBRES.forEach(function(n){var c=comienzo(n,t);if(c.d<dm){dm=c.d;mejor=n;l=c.largo}});
+    return mejor?mejor+t.slice(l):t;
+  }
+  /* En una foto, los bordes de la hoja se leen como marcas sueltas a los lados: "1  Electricidad…  $  46.346  l" */
+  function sinRuido(t){
+    t=t.map(limpiarMonto);
+    var n=function(s){return /^(\$ )?(- )?\d[\d.]*$/.test(s)},i=t.findIndex(function(s){return (s.match(/[a-záéíóúñ]/gi)||[]).length>3});
+    if(i>0)t=t.slice(i);
+    t=t.filter(function(s,j){return j===0||n(s)||/^[-–—~]$/.test(s)||s.replace(/[^\wáéíóúñ]/gi,'').length>1});
+    while(t.length>1&&!n(t[t.length-1])&&t.slice(1,-1).some(n))t.pop();
+    while(t.length>2&&/^\d$/.test(t[t.length-1])&&n(t[t.length-2]))t.pop();
+    return t;
+  }
   /* Une en líneas los textos que están a la misma altura, de arriba hacia abajo. */
-  function lineas(items){
+  function lineas(items,tol,ocr){
     var ls=[];
     items.filter(function(i){return i.str.trim()}).sort(function(a,b){return b.y-a.y}).forEach(function(i){
       var u=ls[ls.length-1];
-      if(u&&Math.abs(u.y-i.y)<=3)u.it.push(i);else ls.push({y:i.y,it:[i]});
+      if(u&&Math.abs(u.y-i.y)<=(tol||3))u.it.push(i);else ls.push({y:i.y,it:[i]});
     });
-    return ls.map(function(l){return l.it.sort(function(a,b){return a.x-b.x}).map(function(i){return i.str.trim()}).join(' ').replace(/\s+/g,' ')});
+    return ls.map(function(l){
+      var t=l.it.sort(function(a,b){return a.x-b.x}).map(function(i){return i.str.trim()});
+      return (ocr?sinRuido(t).join(' $ '):t.join(' ')).replace(/\s+/g,' ');
+    });
+  }
+
+  /* En una foto: "- 5,204" o "5. 204" → "- 5.204"; quita marcas sueltas alrededor del número. */
+  function limpiarMonto(s){
+    var m=s.replace(/[|_\]\[]/g,'').trim().match(/^([$S]?\s*)([-–—~]?)\s*(\d[\d., ]*)$/);
+    if(!m)return s;
+    var d=m[3].replace(/[., ]+$/,'').replace(/[., ]+(?=\d{3}(\D|$))/g,'.');
+    return (m[1]?'$ ':'')+(m[2]?'- ':'')+d;
   }
 
   /* paginas = [[{str,x,y}]] → {mes,kwh,elec,total,cargos,otros} ; lo que no aparece queda en null */
-  function interpretar(paginas){
-    var b={mes:null,kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(lineas);
+  function interpretar(paginas,op){
+    var ocr=op&&op.ocr,tol=ocr?op.tol:3,norm=ocr?function(s){return corregir(plano(s))}:plano;
+    var b={mes:null,kwh:null,elec:null,total:null,cargos:{},otros:[]},todo=paginas.map(function(p){return lineas(p,tol)});
     var texto=plano(todo.map(function(l){return l.join('\n')}).join('\n').replace(/\n/g,' '));
-    var pag=paginas.find(function(p){return p.some(function(i){return /^detalle de mi cuenta/.test(plano(i.str))})});
+    var pag=paginas.find(function(p){return p.some(function(i){return /^detalle de mi cuenta/.test(norm(i.str))})})||(ocr?paginas[0]:null);
     if(!pag)return null;
-    var ini=pag.find(function(i){return /^detalle de mi cuenta/.test(plano(i.str))});
-    var der=pag.find(function(i){return /^mi consumo en el mes/.test(plano(i.str))}),tope=der&&der.x>ini.x?der.x:Infinity;
-    var ls=lineas(pag.filter(function(i){return i.y<ini.y-3&&i.x<tope-2}));
+    var ini=pag.find(function(i){return /^detalle de mi cuenta/.test(norm(i.str))})||{x:0,y:Infinity};
+    var der=pag.find(function(i){return /^mi consumo en el mes/.test(norm(i.str))}),tope=der&&der.x>ini.x?der.x:Infinity;
+    var ls=lineas(pag.filter(function(i){return i.y<ini.y-tol&&i.x<tope-2}),tol,ocr);
 
     function sumar(id,n){b.cargos[id]=(b.cargos[id]||0)+n}
     var resumen=false;
     ls.some(function(l){
-      var t=plano(l),s=separar(l);
+      var t=norm(l),s=separar(l);
       if(/^total a pagar/.test(t)){if(s)b.total=s.resta?null:s.monto;return true}
       /* Desde "Total exento" vienen subtotales que repiten lo anterior; solo el saldo anterior es un cobro aparte. */
       if(/^(total |\d+% iva|otros \$)/.test(t))resumen=true;
       if(!s)return false;
-      var n=plano(s.nombre);
+      if(ocr)s.nombre=s.nombre.replace(/(\s+\S{1,2})+$/,'').replace(/n[*"'º](?=\d)/,'n°');
+      var n=norm(s.nombre);
+      if(/^(subsidio|descuento|abono|rebaja)/.test(n))s.resta=true;
       if(resumen){if(/^saldo anterior/.test(n)&&s.monto)b.otros.push(s);return false}
       if(/^electricidad consumida/.test(n)&&!s.resta&&b.elec==null){
         var k=n.match(/\(([\d.,]+) ?kwh\)/);
@@ -82,6 +123,16 @@
         :e&&e.name==='InvalidPDFException'?'Ese archivo no es un PDF válido.':'No se pudo leer el PDF. Inténtalo de nuevo o llena los datos a mano.'};
     }).finally(function(){if(tarea)tarea.destroy()});
   }
-  var api={interpretar:interpretar,leer:leer};
+  /* Dónde está el detalle dentro de una foto, para acercarse y leerlo de nuevo. */
+  function zona(items,alto,ancho,altoFoto){
+    var busca=function(r){return items.find(function(i){return r.test(corregir(plano(i.str)))})};
+    var a=busca(/^detalle de mi cuenta/),d=busca(/^mi consumo en el mes/),f=busca(/^total a pagar/);
+    var izq=items.filter(function(i){return /^(administracion del|transporte de elec|electricidad cons|arriendo de|ajuste para|total (exento|neto|boleta))/.test(corregir(plano(i.str)))});
+    if(!izq.length)return null;
+    var x=Math.max(0,Math.min.apply(null,izq.map(function(i){return i.x}))-alto*2);
+    var y=a?Math.max(0,-a.y-alto*2):0,hasta=f&&-f.y>y?-f.y+alto*3:altoFoto;
+    return {x:x,y:y,w:(d&&d.x>x?d.x-alto:ancho)-x,h:hasta-y};
+  }
+  var api={interpretar:interpretar,zona:zona,leer:leer};
   if(typeof module!=='undefined'&&module.exports){root.Calc=require('./calc.js');module.exports=api}else root.Boleta=api;
 })(typeof window!=='undefined'?window:globalThis);

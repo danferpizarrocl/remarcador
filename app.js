@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='0.3';
+var APP_NAME=document.title,APP_VERSION='0.4';
 (function(){
   'use strict';
   var CLAVE='remarcador.datos',MIN=2,$=function(id){return document.getElementById(id)};
@@ -25,6 +25,7 @@ var APP_NAME=document.title,APP_VERSION='0.3';
 
   /* ---------- Utilidades ---------- */
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+  function ic(n){return '<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
   function dl(filas){return '<dl class="datos">'+filasHtml(filas)+'</dl>'}
   function filasHtml(f){return f.map(function(x){return '<div'+(x[2]?' class="suma"':'')+'><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>'}).join('')}
   var tAviso;
@@ -47,13 +48,14 @@ var APP_NAME=document.title,APP_VERSION='0.3';
   }
 
   /* ---------- Mes ---------- */
+  var ICONO={admin:'admin',transporte:'transporte',arriendo:'medidor',sencilloMas:'mas',sencilloMenos:'menos',interes:'interes'};
   function pintarMes(){
     var a=datos.actual;
     $('mes').value=a.mes;
     $('mes').onchange=function(){if(/^\d{4}-\d{2}$/.test(this.value)){a.mes=this.value;guardar()}else this.value=a.mes};
     conectar($('kwh'),a,'kwh','kwh');conectar($('elec'),a,'elec','pesos');conectar($('total'),a,'total','pesos');
     $('cargos').innerHTML=Calc.CARGOS.map(function(c){
-      return '<label class="campo"><span>'+c.label+' ($)</span>'+(c.ayuda?'<small>'+c.ayuda+'</small>':'')+
+      return '<label class="campo"><span>'+ic(ICONO[c.id])+c.label+' ($)</span>'+(c.ayuda?'<small>'+c.ayuda+'</small>':'')+
         '<input data-c="'+c.id+'" inputmode="numeric" autocomplete="off" placeholder="0 si no viene"></label>'}).join('');
     $('cargos').querySelectorAll('input').forEach(function(i){conectar(i,a.cargos,i.dataset.c,'pesos')});
     pintarOtros();pintarMedidores();
@@ -61,9 +63,9 @@ var APP_NAME=document.title,APP_VERSION='0.3';
   function pintarOtros(){
     var a=datos.actual,caja=$('otros');
     caja.innerHTML=a.otros.map(function(o,i){
-      return '<div class="otro" data-i="'+i+'"><b>Otros</b><label class="campo"><span>¿Qué es?</span><input class="que" maxlength="60" autocomplete="off" placeholder="Ej.: Subsidio eléctrico"></label>'+
+      return '<div class="otro" data-i="'+i+'"><b>'+ic('otros')+'Otros</b><label class="campo"><span>¿Qué es?</span><input class="que" maxlength="60" autocomplete="off" placeholder="Ej.: Subsidio eléctrico"></label>'+
         '<label class="campo"><span>Monto ($)</span><input class="monto" inputmode="numeric" autocomplete="off" placeholder="$0"></label>'+
-        '<div class="seg"><button type="button" data-r="">Suma</button><button type="button" data-r="1">Descuenta</button></div><button class="quitar">Quitar</button></div>'}).join('');
+        '<div class="seg"><button type="button" data-r="">Suma</button><button type="button" data-r="1">Descuenta</button></div><button class="quitar">'+ic('quitar')+'Quitar</button></div>'}).join('');
     caja.querySelectorAll('.otro').forEach(function(t){
       var o=a.otros[+t.dataset.i],q=t.querySelector('.que'),bs=t.querySelectorAll('.seg button');
       q.value=o.nombre;q.oninput=function(){o.nombre=q.value.trim();guardar();resumenMes()};
@@ -76,8 +78,8 @@ var APP_NAME=document.title,APP_VERSION='0.3';
   function pintarMedidores(){
     var a=datos.actual,caja=$('medidores');
     caja.innerHTML=a.medidores.map(function(m,i){
-      return '<div class="tarjeta" data-i="'+i+'"><div class="cab"><input class="nombre" maxlength="30" autocomplete="off" aria-label="Nombre del remarcador '+(i+1)+'">'+
-        (a.medidores.length>MIN?'<button class="quitar">Quitar</button>':'')+'</div><div class="par">'+
+      return '<div class="tarjeta" data-i="'+i+'"><div class="cab">'+ic('medidor')+'<input class="nombre" maxlength="30" autocomplete="off" aria-label="Nombre del remarcador '+(i+1)+'">'+
+        (a.medidores.length>MIN?'<button class="quitar">'+ic('quitar')+'Quitar</button>':'')+'</div><div class="par">'+
         '<label class="campo"><span>Lectura anterior</span><input class="ant" inputmode="decimal" autocomplete="off" placeholder="0"></label>'+
         '<label class="campo"><span>Lectura actual</span><input class="act" inputmode="decimal" autocomplete="off" placeholder="0"></label></div>'+
         '<p class="estado" role="status"></p></div>'}).join('');
@@ -127,13 +129,29 @@ var APP_NAME=document.title,APP_VERSION='0.3';
   /* ---------- Subir boleta ---------- */
   var leida=null;
   $('subir').onclick=function(){$('archivoPdf').click()};
+  $('foto').onclick=function(){$('dlgFoto').showModal()};
+  $('cancelarFoto').onclick=function(){$('dlgFoto').close()};
+  $('usarCamara').onclick=function(){$('archivoCamara').click()};
+  $('usarGaleria').onclick=function(){$('archivoImagen').click()};
+  function leyendo(b,texto){
+    var s=b.querySelector('span'),antes=s.textContent;
+    $('subir').disabled=$('foto').disabled=true;s.textContent=texto;
+    return {decir:function(t){s.textContent=t},listo:function(){$('subir').disabled=$('foto').disabled=false;s.textContent=antes}};
+  }
   $('archivoPdf').onchange=function(){
-    var f=this.files[0],b=$('subir');this.value='';if(!f)return;
-    b.disabled=true;b.textContent='Leyendo la boleta…';
-    Boleta.leer(f).then(revisar,function(e){avisar(e.aviso)}).then(function(){b.disabled=false;b.textContent='Subir boleta en PDF'});
+    var f=this.files[0],l;this.value='';if(!f)return;
+    l=leyendo($('subir'),'Leyendo…');
+    Boleta.leer(f).then(function(b){revisar(b)},function(e){avisar(e.aviso)}).then(l.listo);
   };
-  function revisar(b){
+  $('archivoCamara').onchange=$('archivoImagen').onchange=function(){
+    var f=this.files[0],l;this.value='';if(!f)return;
+    $('dlgFoto').close();l=leyendo($('foto'),'Preparando…');
+    Foto.leer(f,function(p){l.decir(p==null?'Preparando…':'Leyendo '+p+'%')})
+      .then(function(b){revisar(b,true)},function(e){avisar(e.aviso)}).then(l.listo);
+  };
+  function revisar(b,foto){
     leida=b;
+    $('revNota').textContent=foto?'Esto leí en la foto. Compara cada monto con tu boleta y toca el que quieras corregir.':'Esto encontré en el PDF. Toca un valor para corregirlo.';
     var a=datos.actual,filas=[['Mes',b,'mes','mes'],['kWh consumidos',b,'kwh','kwh'],['Electricidad consumida',b,'elec','pesos'],['Total a pagar',b,'total','pesos']]
       .concat(Calc.CARGOS.map(function(c){return [c.label+(c.resta?' (descuenta)':''),b.cargos,c.id,'pesos']}),
         b.otros.map(function(o){return ['Otros: '+o.nombre+(o.resta?' (descuenta)':' (suma)'),o,'monto','pesos']}));
@@ -171,12 +189,12 @@ var APP_NAME=document.title,APP_VERSION='0.3';
     return '<div class="tarjeta">'+dl([['Total de la boleta',P(d.total)],['Costo por kWh',P(r.costoKwh,2)],['Servicios comunes',P(r.comunes)],
         ['Consumo de la boleta',K(d.kwh)+' kWh'],['Consumo de los remarcadores',K(r.kwhRemarcadores)+' kWh'],['Total remarcadores',P(r.totalRemarcadores),1]])+
       '<p class="estado '+(e.ok?'ok':'mal')+'">'+esc(e.texto)+'</p>'+(r.repartido?'<p class="estado">'+esc(K(r.sinRegistrar)+' kWh repartidos '+(r.repartidoA?'a '+r.repartidoA:'en partes iguales'))+'</p>':'')+
-      '<div data-reparto></div><button class="btn" data-img="todos">Compartir resumen</button></div>'+
+      '<div data-reparto></div><button class="btn" data-img="todos">'+ic('compartir')+'Compartir resumen</button></div>'+
       r.medidores.map(function(o,i){
-        return '<div class="tarjeta"><h3>'+esc(o.nombre)+'</h3>'+dl([['Lecturas',K(o.anterior)+' → '+K(o.actual)],['Consumo',K(o.consumo)+' kWh']].concat(
+        return '<div class="tarjeta"><h3>'+ic('medidor')+esc(o.nombre)+'</h3>'+dl([['Lecturas',K(o.anterior)+' → '+K(o.actual)],['Consumo',K(o.consumo)+' kWh']].concat(
           o.extra?[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']]:[],
           [['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1]]))+
-          '<button class="btn sec" data-img="'+i+'">Compartir este remarcador</button></div>'}).join('');
+          '<button class="btn sec" data-img="'+i+'">'+ic('compartir')+'Compartir este remarcador</button></div>'}).join('');
   }
   function conectarImagenes(caja,d,r){
     caja.querySelectorAll('[data-img]').forEach(function(b){b.onclick=function(){
@@ -202,14 +220,14 @@ var APP_NAME=document.title,APP_VERSION='0.3';
   }
   function pintarResultado(){
     var a=datos.actual,r=Calc.calcular(a),v=$('v-resultado');
-    var t='<h2>'+mesTexto(a.mes)+'</h2>';
+    var t='<h2>'+ic('resultado')+mesTexto(a.mes)+'</h2>';
     if(!r.completo){
       v.innerHTML=t+'<div class="tarjeta">'+(r.errores.length?'<strong class="mal">Hay que corregir</strong><ul class="falta">'+r.errores.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')+
         (r.falta.length?'<strong>Falta ingresar</strong><ul class="falta">'+r.falta.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')+
-        '<button class="btn" id="volver">Completar datos</button></div>';
+        '<button class="btn" id="volver">'+ic('mes')+'Completar datos</button></div>';
       $('volver').onclick=function(){ir('mes')};return;
     }
-    v.innerHTML=t+resultadoHtml(a,r)+'<button class="btn" id="nuevoMes">Guardar y empezar nuevo mes</button>';
+    v.innerHTML=t+resultadoHtml(a,r)+'<button class="btn" id="nuevoMes">'+ic('nuevo')+'Guardar y empezar nuevo mes</button>';
     conectarImagenes(v,a,r);botonReparto(v.querySelector('[data-reparto]'),a,r);
     $('nuevoMes').onclick=function(){
       var ya=datos.historial.some(function(h){return h.mes===a.mes});
@@ -220,7 +238,7 @@ var APP_NAME=document.title,APP_VERSION='0.3';
   function botonReparto(caja,a,r){
     if(r.sinRegistrar<=0)return;
     var b=document.createElement('button');b.className='btn sec';b.id='btnReparto';
-    b.textContent=r.repartido?'Deshacer reparto':'Repartir kWh faltantes';caja.appendChild(b);
+    b.innerHTML=r.repartido?ic('deshacer')+'Deshacer reparto':ic('repartir')+'Repartir kWh faltantes';caja.appendChild(b);
     b.onclick=function(){
       if(r.repartido){delete a.reparto;guardar();pintarResultado();return}
       var kwh=K(r.sinRegistrar);
@@ -252,14 +270,14 @@ var APP_NAME=document.title,APP_VERSION='0.3';
     var v=$('v-historial'),h=datos.historial.find(function(x){return x.mes===abierto});
     if(h){
       var r=Calc.calcular(h,true);
-      v.innerHTML='<h2>'+mesTexto(h.mes)+'</h2>'+resultadoHtml(h,r)+'<button class="btn sec" id="atras">Volver al historial</button><button class="btn borrar" id="borrar">Borrar este mes</button>';
+      v.innerHTML='<h2>'+ic('historial')+mesTexto(h.mes)+'</h2>'+resultadoHtml(h,r)+'<button class="btn sec" id="atras">Volver al historial</button><button class="btn borrar" id="borrar">'+ic('basura')+'Borrar este mes</button>';
       conectarImagenes(v,h,r);
       $('atras').onclick=function(){abierto=null;ir('historial')};
       $('borrar').onclick=function(){confirmar('¿Borrar '+mesTexto(h.mes)+' del historial? No se puede recuperar.','Borrar',function(){
         datos.historial.splice(datos.historial.indexOf(h),1);guardar();abierto=null;ir('historial')})};
       return;
     }
-    v.innerHTML='<h2>Historial</h2>'+(datos.historial.length?datos.historial.map(function(x){
+    v.innerHTML='<h2>'+ic('historial')+'Historial</h2>'+(datos.historial.length?datos.historial.map(function(x){
       return '<button class="tarjeta fila" data-mes="'+x.mes+'"><span>'+mesTexto(x.mes)+'</span><b>'+P(x.total)+'</b></button>'}).join('')
       :'<p class="nota">Aquí aparecerán los meses que guardes desde Resultado.</p>');
     v.querySelectorAll('[data-mes]').forEach(function(b){b.onclick=function(){abierto=b.dataset.mes;ir('historial')}});
