@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='3.8';
+var APP_NAME=document.title,APP_VERSION='3.9';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -255,6 +255,7 @@ var APP_NAME=document.title,APP_VERSION='3.8';
     }
     /* Se abren por pasos: primero la boleta y luego cada remarcador, cuando el anterior está completo. */
     pintarDibMes(r);pintarPlegada(r.boletaLista);pintarQuedan(a,r);
+    $('borrarMes').hidden=simulando||!!datos.pausa||vacia(a)&&!a.cliente&&!a.medidores.some(function(m){return m.actual!=null||m.anterior!==anteriorDe(m)});
     var espera=r.boletaLista?null:'Se desbloquea cuando la boleta esté completa y cuadre.';
     document.querySelectorAll('#medidores .tarjeta').forEach(function(t,i){
       var o=r.medidores[i],s=t.querySelector('.estado'),cerrado=!!espera;
@@ -266,6 +267,26 @@ var APP_NAME=document.title,APP_VERSION='3.8';
       if(!espera&&(o.consumo==null||o.menor))espera='Se desbloquea al completar '+o.nombre+'.';
     });
   }
+  /* La lectura anterior que corresponde: la del último mes guardado; sin historial, ninguna. */
+  function anteriorDe(m){
+    var o=datos.historial[0]&&datos.historial[0].medidores.find(function(x){return x.id===m.id});
+    return o&&o.actual!=null?o.actual:null;
+  }
+  /* Deja el mes como recién empezado. La casa, sus remarcadores y los meses guardados no se tocan. */
+  $('borrarMes').onclick=function(){
+    var a=datos.actual,suyas=a.medidores.some(function(m){return m.anterior!=null&&m.anterior!==anteriorDe(m)});
+    confirmar('¿Borrar todo lo que ingresaste en '+mesTexto(a.mes).toLowerCase()+'?\n\nSe borran:\n• Los datos de la boleta\n• Las lecturas actuales'+(suyas?'\n• Las lecturas anteriores que escribiste':'')+'\n\nTus meses guardados y tus remarcadores no cambian.','Borrar todo',function(){
+      var antes=JSON.stringify(datos),u=datos.historial[0];
+      if(a.reparto&&a.reparto.antes!=null)ponerPrincipal(a,a.reparto.antes);
+      /* Si el número de la casa salió de esta misma boleta y no hay meses guardados, también se olvida: podía ser la boleta equivocada. */
+      if(!u&&a.cliente&&igualNum(a.cliente,datos.cliente)){delete datos.cliente;delete datos.clienteNuevo;delete datos.titular}
+      ['reparto','periodo','confirmada','cliente','titular'].forEach(function(k){delete a[k]});
+      a.mes=u?mesSiguiente(u.mes):mesHoy();a.kwh=a.elec=a.total=null;a.cargos={};a.otros=[];a.medidor=a.medidor&&a.medidor.n&&u?{n:a.medidor.n}:null;
+      a.medidores.forEach(function(m){m.anterior=anteriorDe(m);m.actual=null;delete m.libre});
+      if(!guardar()){var v=JSON.parse(antes);Object.keys(datos).forEach(function(k){delete datos[k]});Object.assign(datos,v);pintarMes();return}
+      olvidarBoletas([claveBoleta()]);pintarMes();scrollTo(0,0);avisar('Listo, puedes empezar de nuevo');
+    });
+  };
   /* Los kWh de la boleta que van quedando a medida que se escriben las lecturas. */
   function pintarQuedan(a,r){
     var q=$('quedan'),l=r.medidores.filter(function(o){return !o.principal}),van=l.filter(function(o){return o.consumo!=null&&!o.menor});
@@ -274,8 +295,8 @@ var APP_NAME=document.title,APP_VERSION='3.8';
     q.className=queda<0||todos&&queda&&!a.principal?'mal':todos?'ok':'';
     q.querySelector('span').textContent=queda<0?'Se pasa de la boleta por':!todos?'Quedan':a.principal?'Para la casa principal':queda?'Faltan por asignar':'Cuadra con la boleta: OK 👍';
     q.querySelector('b').textContent=todos&&!queda&&!a.principal?'':K(Math.abs(queda))+' kWh';
-    q.querySelector('u').style.width=Math.min(100,suma/a.kwh*100)+'%';
-    q.querySelector('small').textContent='Boleta '+K(a.kwh)+(van.length?van.map(function(o){return ' − '+K(o.consumo)}).join('')+' = '+(queda<0?'−':'')+K(Math.abs(queda)):'')+' kWh';
+    /* La barra parte llena y se va vaciando; al cuadrar o pasarse se llena de color. */
+    q.querySelector('u').style.width=(queda>0?queda/a.kwh*100:100)+'%';
   }
   /* ---------- Dibujo de la instalación ---------- */
   function pintarDibMes(r){
