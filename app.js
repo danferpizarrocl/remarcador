@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='3.7';
+var APP_NAME=document.title,APP_VERSION='3.8';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -254,7 +254,7 @@ var APP_NAME=document.title,APP_VERSION='3.7';
         :'El detalle suma '+P(r.detalle)+' y los servicios comunes son '+P(r.comunes)+': hay '+P(Math.abs(r.detalleDif))+' de diferencia. Deben cuadrar.';
     }
     /* Se abren por pasos: primero la boleta y luego cada remarcador, cuando el anterior está completo. */
-    pintarDibMes(r);pintarPlegada(r.boletaLista);
+    pintarDibMes(r);pintarPlegada(r.boletaLista);pintarQuedan(a,r);
     var espera=r.boletaLista?null:'Se desbloquea cuando la boleta esté completa y cuadre.';
     document.querySelectorAll('#medidores .tarjeta').forEach(function(t,i){
       var o=r.medidores[i],s=t.querySelector('.estado'),cerrado=!!espera;
@@ -265,6 +265,17 @@ var APP_NAME=document.title,APP_VERSION='3.7';
       else s.textContent=o.consumo==null?'':o.menor?'La lectura actual es menor que la anterior. Revísala.':'Consumo: '+K(o.consumo)+' kWh';
       if(!espera&&(o.consumo==null||o.menor))espera='Se desbloquea al completar '+o.nombre+'.';
     });
+  }
+  /* Los kWh de la boleta que van quedando a medida que se escriben las lecturas. */
+  function pintarQuedan(a,r){
+    var q=$('quedan'),l=r.medidores.filter(function(o){return !o.principal}),van=l.filter(function(o){return o.consumo!=null&&!o.menor});
+    q.hidden=!r.boletaLista;if(q.hidden)return;
+    var suma=van.reduce(function(s,o){return s+o.consumo},0),queda=Math.round((a.kwh-suma)*1e6)/1e6,todos=van.length===l.length;
+    q.className=queda<0||todos&&queda&&!a.principal?'mal':todos?'ok':'';
+    q.querySelector('span').textContent=queda<0?'Se pasa de la boleta por':!todos?'Quedan':a.principal?'Para la casa principal':queda?'Faltan por asignar':'Cuadra con la boleta: OK 👍';
+    q.querySelector('b').textContent=todos&&!queda&&!a.principal?'':K(Math.abs(queda))+' kWh';
+    q.querySelector('u').style.width=Math.min(100,suma/a.kwh*100)+'%';
+    q.querySelector('small').textContent='Boleta '+K(a.kwh)+(van.length?van.map(function(o){return ' − '+K(o.consumo)}).join('')+' = '+(queda<0?'−':'')+K(Math.abs(queda)):'')+' kWh';
   }
   /* ---------- Dibujo de la instalación ---------- */
   function pintarDibMes(r){
