@@ -164,5 +164,57 @@
     }).catch(function(e){throw e&&e.aviso?e:{aviso:'No se pudo leer la foto. Inténtalo de nuevo o llena los datos a mano.'}})
       .finally(function(){avance=null});
   }
-  root.Foto={leer:leer};
+  /* ---------- Foto de un remarcador ---------- */
+  function reducir(img,lado){
+    var e=Math.min(1,lado/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*e);c.height=Math.round(img.height*e);
+    var x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c;
+  }
+  function negativo(c){
+    var n=reducir(c,1e5),x=n.getContext('2d'),d=x.getImageData(0,0,n.width,n.height),p=d.data;
+    for(var i=0;i<p.length;i+=4){p[i]=255-p[i];p[i+1]=255-p[i+1];p[i+2]=255-p[i+2]}
+    x.putImageData(d,0,0);return n;
+  }
+  /* Números seguidos de cada renglón, aunque cada cifra venga en su propia ventanita. */
+  function cifras(bloques){
+    var r=[];
+    (bloques||[]).forEach(function(b){b.paragraphs.forEach(function(p){p.lines.forEach(function(l){
+      var u=null;
+      l.words.forEach(function(w){
+        var t=w.text.replace(/[.,:;|'\-]/g,''),h=w.bbox.y1-w.bbox.y0;
+        if(!/^\d+$/.test(t)){u=null;return}
+        if(u&&w.bbox.x0-u.fin<h*1.6){u.t+=t;u.fin=w.bbox.x1;u.c=Math.min(u.c,w.confidence)}
+        else{u={t:t,fin:w.bbox.x1,h:h,c:w.confidence};r.push(u)}
+      });
+    })})});
+    return r.filter(function(u){return u.t.length>2&&u.c>20});
+  }
+  /* Devuelve la foto reducida y los números que se alcanzan a leer. Nunca falla por no leer: en ese caso la lista va vacía. */
+  function numeros(archivo,progreso){
+    var c,g;progreso(null);
+    return abrir(archivo).then(function(i){c=reducir(i,1600);g=reducir(i,2400);return preparar()}).then(function(w){
+      var l=[],vs=[function(){return limpiar(reducir(g,1e5))},function(){return limpiar(negativo(g))}],p=w.setParameters({tessedit_pageseg_mode:'11'});
+      vs.forEach(function(v,k){p=p.then(function(){avance=function(x){progreso(Math.round((k*100+x)/vs.length))};return w.recognize(v(),{},{blocks:true,text:false})}).then(function(r){l=l.concat(cifras(r.data.blocks))})});
+      return p.finally(function(){avance=null;return w.setParameters({tessedit_pageseg_mode:'6'})}).then(function(){return l});
+    }).catch(function(e){if(!c)throw e;return []}).then(function(l){return {foto:c,lista:l}});
+  }
+  /* De los números leídos, cuál es la lectura y cuál el N° de medidor. La lectura debe calzar con la anterior y lo que
+     consumió la casa; las últimas cifras pueden ser decimales. Sin lectura anterior no hay cómo distinguirlas: no se propone. */
+  function elegir(lista,o){
+    var r={lectura:null,serie:null},mejor=-1,grande=Math.max.apply(0,lista.map(function(u){return u.t.length>3?u.h:0}).concat(0));
+    lista.forEach(function(u){
+      if(o.serie&&u.t.replace(/^0+/,'')===String(o.serie).replace(/^0+/,''))return;
+      /* La letra chica de la carátula no es la lectura. */
+      if(o.anterior==null||u.t.length>8||u.h<grande*.8)return;
+      for(var q=0;q<3&&u.t.length-q>2;q++){
+        var v=+u.t.slice(0,u.t.length-q),p=u.c+u.h-q*8;
+        if(v>=o.anterior&&v<=o.anterior+o.tope&&p>mejor){mejor=p;r.lectura=v;r.de=u}
+      }
+    });
+    var s=lista.filter(function(u){return u.t.length>5&&u.t.length<13&&(!r.de||u.t!==r.de.t)}).sort(function(a,b){return b.c-a.c});
+    if(o.serie){var y=s.find(function(u){return u.t.replace(/^0+/,'')===String(o.serie).replace(/^0+/,'')});if(y)s=[y]}
+    if(s[0])r.serie=s[0].t;
+    delete r.de;return r;
+  }
+  root.Foto={leer:leer,numeros:numeros,elegir:elegir};
 })(window);

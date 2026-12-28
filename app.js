@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='3.9';
+var APP_NAME=document.title,APP_VERSION='4.0';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -225,7 +225,7 @@ var APP_NAME=document.title,APP_VERSION='3.9';
         '<label class="campo"><span>Lectura anterior</span><input class="ant" inputmode="decimal" autocomplete="off" placeholder="0"></label>'+
         '<label class="campo"><span>Lectura actual</span><input class="act" inputmode="decimal" autocomplete="off" placeholder="0"></label></div>'+
         (vieneDe(m)?'<p class="viene"><span>'+ic('candado')+'La anterior viene de '+mesTexto(vieneDe(m)).toLowerCase()+'</span><button type="button">Corregir</button></p>':'')+
-        '<p class="estado" role="status"></p></div>'}).join('');
+        '<p class="estado" role="status"></p><div class="zonaFoto"></div></div>'}).join('');
     caja.querySelectorAll('.tarjeta').forEach(function(t){
       var m=a.medidores[+t.dataset.i],c=t.querySelector('.viene button');
       if(c)c.onclick=function(){
@@ -261,7 +261,7 @@ var APP_NAME=document.title,APP_VERSION='3.9';
       var o=r.medidores[i],s=t.querySelector('.estado'),cerrado=!!espera;
       t.classList.toggle('bloqueado',cerrado);
       t.querySelector('.act').disabled=cerrado;t.querySelector('.ant').disabled=cerrado||!!t.querySelector('.viene');
-      s.className='estado'+(o.menor&&!cerrado?' mal':'');
+      s.className='estado'+(o.menor&&!cerrado?' mal':'');pintarFotoRem(t.querySelector('.zonaFoto'),a.medidores[i],cerrado);
       if(cerrado)s.innerHTML=ic('candado')+esc(espera);
       else s.textContent=o.consumo==null?'':o.menor?'La lectura actual es menor que la anterior. Revísala.':'Consumo: '+K(o.consumo)+' kWh';
       if(!espera&&(o.consumo==null||o.menor))espera='Se desbloquea al completar '+o.nombre+'.';
@@ -282,9 +282,9 @@ var APP_NAME=document.title,APP_VERSION='3.9';
       if(!u&&a.cliente&&igualNum(a.cliente,datos.cliente)){delete datos.cliente;delete datos.clienteNuevo;delete datos.titular}
       ['reparto','periodo','confirmada','cliente','titular'].forEach(function(k){delete a[k]});
       a.mes=u?mesSiguiente(u.mes):mesHoy();a.kwh=a.elec=a.total=null;a.cargos={};a.otros=[];a.medidor=a.medidor&&a.medidor.n&&u?{n:a.medidor.n}:null;
-      a.medidores.forEach(function(m){m.anterior=anteriorDe(m);m.actual=null;delete m.libre});
+      a.medidores.forEach(function(m){m.anterior=anteriorDe(m);m.actual=null;delete m.libre;delete m.foto});
       if(!guardar()){var v=JSON.parse(antes);Object.keys(datos).forEach(function(k){delete datos[k]});Object.assign(datos,v);pintarMes();return}
-      olvidarBoletas([claveBoleta()]);pintarMes();scrollTo(0,0);avisar('Listo, puedes empezar de nuevo');
+      olvidarBoletas(clavesMes());pintarMes();scrollTo(0,0);avisar('Listo, puedes empezar de nuevo');
     });
   };
   /* Los kWh de la boleta que van quedando a medida que se escriben las lecturas. */
@@ -323,6 +323,78 @@ var APP_NAME=document.title,APP_VERSION='3.9';
     datos.actual.otros.push({nombre:'',monto:null,resta:true});guardar();pintarOtros();resumenMes();
     $('otros').lastElementChild.querySelector('.que').focus();
   };
+
+  /* ---------- Foto de la lectura: se lee, se compara y se confirma, como la boleta ---------- */
+  /* m.foto guarda la lectura confirmada: si después se cambia, deja de valer. La foto se borra al guardar el mes. */
+  var miniaturas={},remActual=null;
+  function claveFoto(m){return claveBoleta()+'|'+m.id}
+  function pintarFotoRem(z,m,cerrado){
+    var ok=!cerrado&&m.foto!=null&&m.foto===m.actual,e=cerrado?'no':ok?'ok'+m.foto+'|'+m.serie:'pide';
+    if(z.dataset.e===e)return;z.dataset.e=e;z.innerHTML='';if(cerrado)return;
+    var b=document.createElement('button');b.type='button';z.appendChild(b);
+    if(!ok){b.className='btn sec fotoRem';b.innerHTML=ic('camara')+'<span>Foto de la lectura</span>';b.onclick=function(){pedirFotoRem(m,b)};return}
+    b.className='conFoto';b.innerHTML='<img alt=""><span><b>✓ Confirmada con foto</b>'+(m.serie?'Medidor N° '+esc(m.serie):'')+'</span><u>Ver</u>';
+    traerFoto(m).then(function(u){if(u)b.querySelector('img').src=u;else b.querySelector('img').hidden=true});
+    b.onclick=function(){traerFoto(m).then(function(u){if(u)confirmarLectura(m,u,null);else pedirFotoRem(m,b)})};
+  }
+  function traerFoto(m){
+    var k=claveFoto(m);if(miniaturas[k])return Promise.resolve(miniaturas[k]);
+    if(simulando)return Promise.resolve(null);
+    return Boletas.traer(k).then(function(x){return x?miniaturas[k]=URL.createObjectURL(new Blob([x.datos],{type:x.tipo})):null}).catch(function(){return null});
+  }
+  function soltarFotos(claves){claves.forEach(function(k){if(miniaturas[k]){URL.revokeObjectURL(miniaturas[k]);delete miniaturas[k]}})}
+  function pedirFotoRem(m,b){remActual={m:m,b:b};$('fotoRemTitulo').textContent='Foto de '+m.nombre;$('dlgFotoRem').showModal()}
+  $('cancelarFotoRem').onclick=function(){$('dlgFotoRem').close()};
+  $('remCamara').onclick=function(){$('archivoRemCamara').click()};
+  $('remGaleria').onclick=function(){$('archivoRemGaleria').click()};
+  $('archivoRemCamara').onchange=$('archivoRemGaleria').onchange=function(){
+    var f=this.files[0],m=remActual.m,s=remActual.b.querySelector('span'),d=datos,a=datos.actual;this.value='';if(!f)return;
+    function di(t){if(s&&s.isConnected&&!s.closest('.conFoto'))s.textContent=t}
+    $('dlgFotoRem').close();remActual.b.disabled=true;var bt=remActual.b;di('Preparando…');
+    Foto.numeros(f,function(p){di(p==null?'Preparando…':'Leyendo '+p+'%')}).then(function(r){
+      return new Promise(function(si){r.foto.toBlob(function(x){si(x)},'image/jpeg',.85)}).then(function(x){
+        if(datos!==d||datos.actual!==a||a.medidores.indexOf(m)<0)return;
+        confirmarLectura(m,URL.createObjectURL(x),Foto.elegir(r.lista,{anterior:m.anterior,tope:a.kwh,serie:m.serie}),x);
+      });
+    }).catch(function(e){avisar(e&&e.aviso||'No se pudo abrir esa foto. Inténtalo de nuevo.')}).then(function(){bt.disabled=false;di('Foto de la lectura')});
+  };
+  /* leido = lo que se propone desde la foto; null al volver a ver una ya confirmada. */
+  function confirmarLectura(m,url,leido,foto){
+    var d=$('dlgLectura'),hecho=false,otro=leido&&m.serie&&leido.serie&&!igualNum(leido.serie,m.serie)&&muyDistinto(leido.serie,m.serie);
+    var lec=leido&&leido.lectura!=null?leido.lectura:m.actual,ser=m.serie||leido&&leido.serie||'';
+    var hay=leido&&(leido.lectura!=null||!m.serie&&leido.serie),falta=leido&&leido.lectura==null;
+    $('lecCuerpo').innerHTML='<h2 id="lecTitulo">'+ic('camara')+esc(m.nombre)+'</h2>'+
+      '<p class="nota leido">'+(!leido?'Lectura confirmada con esta foto.':falta?(hay?'Leí el N° de medidor, pero no la lectura. Escríbela mirando la foto.':m.anterior==null?'Escribe la lectura mirando la foto. Sin la lectura anterior no puedo reconocerla.':'No pude leer la lectura. Escríbela mirando la foto.'):'Esto leí en la foto. Compáralo y corrige si algo no calza.')+'</p>'+
+      '<button type="button" id="lecFoto" aria-label="Acercar la foto"><img alt="Foto de '+esc(m.nombre)+'"></button><div><p class="nota centro">Toca la foto para acercarla</p>'+
+      (otro?'<p class="estado mal">En la foto leí el N° '+esc(leido.serie)+' y este remarcador tiene el '+esc(m.serie)+'. ¿Es la foto correcta?</p>':'')+
+      '<div class="par"><label class="campo"><span>Lectura actual</span><input id="lecActual" inputmode="decimal" autocomplete="off" placeholder="0"></label>'+
+      '<label class="campo"><span>N° de medidor</span><input id="lecSerie" maxlength="20" autocomplete="off" placeholder="Opcional"></label></div>'+
+      '<p class="estado mal" id="lecError" role="alert"></p>'+
+      '<button class="btn" id="lecSi">'+ic('listo')+'Sí, está bien</button><button class="btn sec" id="lecOtra">'+ic('camara')+'Sacar otra foto</button><button class="btn sec" id="lecNo">'+(leido?'Cancelar':'Cerrar')+'</button></div>';
+    var f=$('lecFoto'),im=f.querySelector('img'),i=$('lecActual'),s=$('lecSerie');im.src=url;
+    i.value=lec==null?'':K(lec);s.value=ser;
+    f.onclick=function(e){
+      var r=f.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,c=f.classList.toggle('cerca');
+      if(c&&e.detail){f.scrollLeft=x*f.scrollWidth-r.width/2;f.scrollTop=y*f.scrollHeight-r.height/2}
+    };
+    i.onblur=function(){var v=Calc.leerKwh(i.value);if(v!=null)i.value=K(v)};
+    $('lecSi').onclick=function(){
+      var v=Calc.leerKwh(i.value),n=s.value.trim(),e=$('lecError'),o=n&&datos.actual.medidores.find(function(x){return x!==m&&x.serie&&igualNum(x.serie,n)});
+      e.textContent=v==null?'Escribe la lectura que se ve en la foto.':m.anterior!=null&&v<m.anterior?'Es menor que la lectura anterior ('+K(m.anterior)+'). Revísala.':o?'Ese N° de medidor es de '+o.nombre+'. Revisa si la foto es la correcta.':'';
+      if(e.textContent)return;
+      m.actual=v;m.foto=v;if(n)m.serie=n;else delete m.serie;
+      hecho=true;
+      var k=claveFoto(m),sim=simulando;
+      function listo(){pintarMedidores()}
+      if(foto){soltarFotos([k]);miniaturas[k]=url;
+        if(!sim)foto.arrayBuffer().then(function(b){return Boletas.poner(k,{tipo:'image/jpeg',datos:b})}).catch(function(){avisar('La lectura quedó confirmada, pero la foto no se pudo guardar.')})}
+      guardar();d.close();listo();
+    };
+    $('lecOtra').onclick=function(){d.close();pedirFotoRem(m,document.querySelector('#medidores [data-i="'+datos.actual.medidores.indexOf(m)+'"] .zonaFoto button'))};
+    $('lecNo').onclick=function(){d.close()};
+    d.onclose=function(){if(foto&&!hecho)URL.revokeObjectURL(url);$('lecCuerpo').innerHTML=''};
+    d.showModal();document.activeElement.blur();
+  }
 
   /* ---------- Subir boleta ---------- */
   var leida=null,visor=Visor.crear();
@@ -815,8 +887,10 @@ var APP_NAME=document.title,APP_VERSION='3.9';
     var d=datos;$('boletaGuardada').hidden=true;
     if(!simulando)Boletas.traer(claveBoleta()).then(function(x){if(d===datos&&!simulando)$('boletaGuardada').hidden=!x});
   }
-  if(!primera)Boletas.limpiar([].concat.apply([],todo.hogares.map(function(h){return [h.id+'|mes',h.id+'|corregir']})));
-  function olvidarBoletas(claves){return Boletas.borrar(claves).then(pintarBoletaGuardada)}
+  if(!primera)Boletas.limpiar([].concat.apply([],todo.hogares.map(function(h){return [h.id+'|mes',h.id+'|corregir'].concat(clavesFoto(h.id+'|mes',h.actual,h.pausa),clavesFoto(h.id+'|corregir',h.actual))})));
+  function clavesFoto(base,a,b){return a.medidores.concat(b?b.medidores:[]).map(function(m){return base+'|'+m.id})}
+  function clavesMes(){var c=claveBoleta();return [c].concat(clavesFoto(c,datos.actual))}
+  function olvidarBoletas(claves){soltarFotos(claves);return Boletas.borrar(claves).then(pintarBoletaGuardada)}
   $('borrarBoleta').onclick=function(){
     confirmar('¿Borrar la boleta guardada? Los datos que ya leíste no cambian, pero no podrás adjuntarla al compartir.','Borrar boleta',function(){olvidarBoletas([claveBoleta()]);avisar('Boleta borrada')})};
   function pintarResultado(){
@@ -868,7 +942,7 @@ var APP_NAME=document.title,APP_VERSION='3.9';
       datos.historial=datos.historial.map(function(h){return h.mes===c.mes?c:h});
       datos.actual=pausa;delete datos.pausa;
       if(!guardar()){l.forEach(function(x){x.m.anterior=x.de});datos.historial=JSON.parse(copia);datos.pausa=pausa;datos.actual=c;return}
-      olvidarBoletas([datos.id+'|corregir']);
+      olvidarBoletas([datos.id+'|corregir'].concat(clavesFoto(datos.id+'|corregir',c)));
       pintarMes();ir('mes');avisar(mesTexto(c.mes)+' quedó corregido');
     });
   }
@@ -947,15 +1021,16 @@ var APP_NAME=document.title,APP_VERSION='3.9';
   }
   $('cancelarReparto').onclick=function(){$('dlgReparto').close()};
   function nuevoMes(){
-    var antes=datos.historial,a=datos.actual;
+    var antes=datos.historial,a=datos.actual,viejas=clavesMes();
     datos.historial=datos.historial.filter(function(h){return h.mes!==a.mes});
+    a.medidores.forEach(function(m){delete m.foto}); /* la foto no se guarda con el mes */
     datos.historial.push(a);
     datos.historial.sort(function(x,y){return x.mes<y.mes?1:-1});
     delete datos.clienteNuevo;
     datos.actual={mes:mesSiguiente(a.mes),kwh:null,elec:null,total:null,cargos:{},otros:[],principal:!!a.principal,casaRem:a.casaRem,sinPrincipal:a.sinPrincipal,medidor:a.medidor&&a.medidor.n?{n:a.medidor.n}:null,
-      medidores:a.medidores.map(function(m){return {id:m.id,nombre:m.nombre,anterior:m.actual,actual:null}})};
+      medidores:a.medidores.map(function(m){return {id:m.id,nombre:m.nombre,anterior:m.actual,actual:null,serie:m.serie}})};
     if(!guardar()){datos.historial=antes;datos.actual=a;ir('resultado');return}
-    olvidarBoletas([claveBoleta()]);
+    olvidarBoletas(viejas);
     pintarMes();ir('mes');avisar(mesTexto(a.mes)+' guardado en el historial');
   }
 
@@ -1077,7 +1152,7 @@ var APP_NAME=document.title,APP_VERSION='3.9';
     d.showModal();$('elimNo').focus();
   }
   function eliminarCasa(h){
-    var i=todo.hogares.indexOf(h),quedan=todo.hogares.length-1,nombre=h.nombre,suyas=[h.id+'|mes',h.id+'|corregir'];
+    var i=todo.hogares.indexOf(h),quedan=todo.hogares.length-1,nombre=h.nombre,suyas=[h.id+'|mes',h.id+'|corregir'].concat(clavesFoto(h.id+'|mes',h.actual,h.pausa),clavesFoto(h.id+'|corregir',h.actual));
     if(!quedan){
       olvidarCopiaVieja(h);Boletas.borrar(suyas);
       try{localStorage.removeItem(CLAVE);localStorage.removeItem(CLAVE_VIEJA)}catch(e){}

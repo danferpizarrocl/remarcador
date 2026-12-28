@@ -274,6 +274,14 @@ summary{padding:12px 0;color:var(--muted);font-size:15px;cursor:pointer}
 #quedan.ok u{background:var(--ok)} #quedan.mal u{background:var(--mal)} #quedan.ok,#quedan.mal{color:var(--fg)} #quedan.ok b{color:var(--ok)} #quedan.mal b{color:var(--mal)}
 #medidores input{scroll-margin:110px 0 110px}
 nav{z-index:3}
+/* Foto de la lectura */
+.conFoto{display:flex;gap:12px;align-items:center;width:100%;margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--fg);font:400 15px/1.35 system-ui,Roboto,sans-serif;text-align:left;cursor:pointer}
+.conFoto img{flex:none;width:72px;height:60px;object-fit:cover;border-radius:8px;background:var(--line)}
+.conFoto span{flex:1;min-width:0;color:var(--muted);overflow-wrap:anywhere} .conFoto b{display:block;color:var(--ok)} .conFoto u{flex:none;font-weight:600}
+#medidores .fotoRem{margin-top:10px}
+#lecFoto{display:block;width:100%;height:min(46vh,340px);overflow:auto;padding:0;border:0;border-radius:12px;background:#222;touch-action:pan-x pan-y;cursor:zoom-in}
+#lecFoto img{display:block;width:100%;height:100%;object-fit:contain} #lecFoto.cerca{cursor:zoom-out} #lecFoto.cerca img{width:280%;height:280%}
+@media (min-width:700px) and (max-height:600px){#dlgLectura{max-width:min(94vw,900px);width:94vw}#lecCuerpo{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}#lecCuerpo h2,#lecCuerpo .leido{grid-column:1/-1}#lecFoto{height:62vh}}
 #dibMes{padding:14px 6px}
 #dibMes .estado{margin:10px 10px 0}
 .seg+.pregunta,#campoMas+.pregunta{margin-top:4px}

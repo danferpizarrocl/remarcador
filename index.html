@@ -184,6 +184,20 @@
   <button class="btn" id="repartir"><svg class="ic" aria-hidden="true"><use href="#i-repartir"/></svg><span></span></button>
   <button class="btn sec" id="cancelarReparto">Cancelar</button>
 </dialog>
+<dialog id="dlgFotoRem" aria-labelledby="fotoRemTitulo">
+  <h2 id="fotoRemTitulo"></h2>
+  <ul class="falta">
+    <li>Que se vean los números de la lectura y el N° de medidor.</li>
+    <li>De frente, de cerca y sin reflejos.</li>
+    <li>La primera vez descarga unos 6 MB; después funciona sin internet.</li>
+  </ul>
+  <button class="btn" id="remCamara"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg>Sacar foto</button>
+  <button class="btn" id="remGaleria"><svg class="ic" aria-hidden="true"><use href="#i-imagen"/></svg>Elegir de la galería</button>
+  <button class="btn sec" id="cancelarFotoRem">Cancelar</button>
+  <input type="file" id="archivoRemCamara" accept="image/*" capture="environment" hidden>
+  <input type="file" id="archivoRemGaleria" accept="image/*" hidden>
+</dialog>
+<dialog id="dlgLectura" aria-labelledby="lecTitulo"><div id="lecCuerpo"></div></dialog>
 <dialog id="dlgCliente" aria-labelledby="cliTitulo"><div id="cliCuerpo"></div></dialog>
 <dialog id="dlgCopia" aria-labelledby="copiaTitulo"><div id="copiaCuerpo"></div></dialog>
 <input type="file" id="archivoCopia" hidden>

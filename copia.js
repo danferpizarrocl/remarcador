@@ -18,7 +18,7 @@
   function mes(m){
     if(!m||!MES.test(m.mes))malo();
     var o={mes:m.mes,kwh:num(m.kwh),elec:num(m.elec),total:num(m.total),cargos:{},otros:lista(m.otros||[]).map(function(x){return {nombre:txt(x&&x.nombre),monto:num(x&&x.monto),resta:!!(x&&x.resta)}}),
-      principal:!!m.principal,medidores:lista(m.medidores).map(function(x){return {id:id(x&&x.id),nombre:txt(x.nombre,30)||'Remarcador',anterior:num(x.anterior),actual:num(x.actual)}})};
+      principal:!!m.principal,medidores:lista(m.medidores).map(function(x){return {id:id(x&&x.id),nombre:txt(x.nombre,30)||'Remarcador',anterior:num(x.anterior),actual:num(x.actual),serie:txt(x.serie,20)||undefined}})};
     if(!o.medidores.length)malo();
     Calc.CARGOS.forEach(function(c){var v=num((m.cargos||{})[c.id]);if(v!=null)o.cargos[c.id]=v});
     var es=function(i){return i==='principal'&&o.principal||o.medidores.some(function(x){return x.id===i})},p=m.periodo,d=m.medidor,r=m.reparto;
