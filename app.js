@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.13';
+var APP_NAME=document.title,APP_VERSION='2.14';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -826,12 +826,9 @@ var APP_NAME=document.title,APP_VERSION='2.13';
       $('repTitulo').textContent=sobra?'¿A quién le asigno estos '+kwh+' kWh sobrantes?':'¿De quién son estos '+kwh+' kWh?';
       $('repartir').lastChild.textContent='Asignar';
       $('repNota').textContent=sobra?'Los remarcadores suman '+K(r.kwhRemarcadores)+' kWh y la boleta dice '+K(a.kwh)+'.':'La boleta dice '+K(a.kwh)+' kWh y los remarcadores suman '+K(r.kwhRemarcadores)+'.';
-      /* Lo que falta puede ser de la casa principal, si no tiene remarcador; viene marcado cuando todavía no se ha dicho cómo es la casa. */
       function op(v,titulo,nota,si){return '<label class="op"><input type="radio" name="rep" value="'+v+'"'+(si?' checked':'')+'><span><strong>'+titulo+'</strong><small>'+nota+'</small></span></label>'}
-      caja.innerHTML=(pri?op('principal','De la casa principal, que no tiene remarcador','Paga los '+kwh+' kWh ('+P(dif*r.costoKwh)+') y su parte de los servicios comunes'+(ya?', como ahora.':'.')+sigue,!t):'')+
-        (ya?op('todos','Todos, en partes iguales',parte(us.length)+' a cada uno, contando a la casa principal.',true)
-          :ms.length>1?op('todos',pri?'Todos los remarcadores, en partes iguales':'Todos, en partes iguales',parte(ms.length)+' a cada uno.',t):op('todos','A '+esc(ms[0].nombre),parte(1)+'.',t))+
-        (pri&&!ya?op('conpri','Todos y la casa principal, en partes iguales',parte(us.length)+' a cada uno.'+sigue):'')+
+      caja.innerHTML=(pri?op('conpri','Todos y la casa principal, en partes iguales',parte(us.length)+' a cada uno.'+sigue,true)
+          :ms.length>1?op('todos','Todos, en partes iguales',parte(ms.length)+' a cada uno.',true):op('todos','A '+esc(ms[0].nombre),parte(1)+'.',true))+
         (us.length>1?op('elegir','Elegir a quién','Uno o varios ('+parte(1)+').')+
           '<div id="entre" hidden>'+us.map(function(o){return '<label><input type="checkbox" name="quien" value="'+esc(o.id)+'"><strong>'+esc(o.nombre)+'</strong><small></small></label>'}).join('')+'</div>':'');
       var qs=[].slice.call(caja.querySelectorAll('[name=quien]'));
@@ -844,7 +841,7 @@ var APP_NAME=document.title,APP_VERSION='2.13';
       caja.querySelectorAll('[name=rep]').forEach(function(x){x.onchange=function(){if($('entre'))$('entre').hidden=x.value!=='elegir';$('repError').textContent=''}});
       $('repartir').onclick=function(){
         var m=caja.querySelector('[name=rep]:checked').value;
-        var ids=m==='principal'?['principal']:m==='elegir'?qs.filter(function(q){return q.checked}).map(function(q){return q.value}):[],con=m==='conpri'||ids.indexOf('principal')>=0;
+        var ids=m==='elegir'?qs.filter(function(q){return q.checked}).map(function(q){return q.value}):[],con=m==='conpri'||ids.indexOf('principal')>=0;
         if(con&&!ya)ponerPrincipal(a,'no');
         if(con&&ids.length===1)delete a.reparto;
         else{
