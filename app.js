@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='4.0';
+var APP_NAME=document.title,APP_VERSION='4.1';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -395,6 +395,11 @@ var APP_NAME=document.title,APP_VERSION='4.0';
     d.onclose=function(){if(foto&&!hecho)URL.revokeObjectURL(url);$('lecCuerpo').innerHTML=''};
     d.showModal();document.activeElement.blur();
   }
+
+  /* Enter (o "Listo" en el teclado del celular) termina de escribir y esconde el teclado. */
+  function seEscribe(x){return x.tagName==='INPUT'&&!/^(file|radio|checkbox|button)$/.test(x.type)}
+  document.addEventListener('focusin',function(e){if(seEscribe(e.target))e.target.enterKeyHint='done'});
+  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&seEscribe(e.target)){e.preventDefault();e.target.blur()}});
 
   /* ---------- Subir boleta ---------- */
   var leida=null,visor=Visor.crear();
@@ -1071,12 +1076,14 @@ var APP_NAME=document.title,APP_VERSION='4.0';
   document.querySelectorAll('.cuatro button').forEach(function(b){b.onclick=function(){
     marcarCantidad(b.dataset.n);if(b.dataset.n==='mas')$('hogarMas').focus()}});
   var conPrincipal='';
-  var NOTA_PRI={'':'La casa principal es la que tiene el medidor de la compañía.',no:'Paga la diferencia: los kWh que no marcan los remarcadores.',
-    si:'Cuéntalo entre los de arriba. El primero de la lista será el de la casa principal.',nohay:'La boleta se cobra solo a los remarcadores.'};
+  /* Qué pasa con cada respuesta: [título, qué se cobra, ejemplo] */
+  var NOTA_PRI={no:['No tiene remarcador','Paga los kWh que no marcan los remarcadores, más su parte de los servicios comunes.','La boleta trae 200 kWh y los remarcadores suman 150: la casa principal paga los 50 que quedan.'],
+    si:['Tiene su propio remarcador','Paga lo que marca el suyo, más su parte de los servicios comunes. Cuéntalo entre los de arriba: será el primero de la lista.','Son 2 casas interiores y la principal, todas con remarcador: elige 3.']};
   function marcarPrincipal(si){
     conPrincipal=si;
     document.querySelectorAll('[data-pri]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.pri===si)});
-    $('notaPri').textContent=NOTA_PRI[si];
+    var n=NOTA_PRI[si],c=$('notaPri');c.className=n?'elegida':'';
+    c.innerHTML=n?'<strong>'+n[0]+'</strong><p>'+n[1]+'</p><p class="ej">Ejemplo: '+n[2]+'</p>':'La casa principal es la que tiene el medidor de la compañía. Elige una y te explico qué pasa.';
   }
   document.querySelectorAll('[data-pri]').forEach(function(b){b.onclick=function(){marcarPrincipal(b.dataset.pri)}});
   function pedirHogar(){
@@ -1248,7 +1255,7 @@ var APP_NAME=document.title,APP_VERSION='4.0';
           (a.medidores.length>1?'<button class="quitar">'+ic('quitar')+'Quitar</button>':'')+'</div>'}).join('')+'</div>'+
       (a.medidores.length<MAX?'<button class="btn sec" id="agregar">'+ic('mas')+'Agregar remarcador</button>':'')+
       '<p class="pregunta" id="pregPri">¿La casa principal tiene remarcador?</p><div role="radiogroup" aria-labelledby="pregPri">'+
-      [['no','No tiene','Paga la diferencia: los kWh que no marcan los remarcadores, y su parte de los servicios comunes.'],['si','Sí tiene','Paga lo que marca el suyo.'],['nohay','No hay casa principal','La boleta se cobra solo a los remarcadores.']].map(function(o){
+      [['no','No tiene','Paga la diferencia: los kWh que no marcan los remarcadores, y su parte de los servicios comunes.'],['si','Sí tiene','Paga lo que marca el suyo.'],['nohay','No hay casa principal','La boleta se cobra solo a los remarcadores.']].filter(function(o){return o[0]!=='nohay'||tipoPrincipal(a)==='nohay'}).map(function(o){
         return '<label class="op"><input type="radio" name="pri" value="'+o[0]+'"'+(tipoPrincipal(a)===o[0]?' checked':'')+'><span><strong>'+o[1]+'</strong><small>'+o[2]+'</small></span></label>'}).join('')+'</div>'+
       '<label class="campo" id="campoCual"'+(tipoPrincipal(a)==='si'?'':' hidden')+'><span>¿Cuál es el suyo?</span><select id="cualRem">'+a.medidores.map(function(m){
         return '<option value="'+esc(m.id)+'"'+(m.id===a.casaRem?' selected':'')+'>'+esc(m.nombre)+'</option>'}).join('')+'</select></label></div>'+

@@ -154,10 +154,10 @@
   </div>
   <label class="campo" id="campoMas" hidden><span>¿Cuántos?</span><input id="hogarMas" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="4"></label>
   <p class="pregunta" id="alguienMas">¿La casa principal tiene remarcador?</p>
-  <div class="seg tres" role="group" aria-labelledby="alguienMas">
-    <button type="button" data-pri="no">No tiene</button><button type="button" data-pri="si">Sí tiene</button><button type="button" data-pri="nohay">No hay</button>
+  <div class="seg" role="group" aria-labelledby="alguienMas">
+    <button type="button" data-pri="no">No tiene</button><button type="button" data-pri="si">Sí tiene</button>
   </div>
-  <p class="nota" id="notaPri"></p>
+  <div id="notaPri" role="status"></div>
   <p class="estado mal" id="hogarError" role="alert"></p>
   <p class="nota">Después puedes cambiarlo en Ajustes.</p>
   <button class="btn" id="crearHogar"></button>

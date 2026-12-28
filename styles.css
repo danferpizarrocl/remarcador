@@ -290,6 +290,9 @@ nav{z-index:3}
 #v-ajustes h3+.interruptor{margin-top:0;padding-top:0;border-top:0}
 .op{display:flex;gap:12px;align-items:center;min-height:56px;border:1px solid var(--muted);border-radius:12px;padding:8px 14px;margin-top:10px;cursor:pointer;overflow-wrap:anywhere}
 .seg.tres{grid-template-columns:repeat(3,1fr)}
+#notaPri{margin:10px 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
+#notaPri.elegida{padding:12px 14px;border:2px solid var(--marca);border-radius:12px;color:var(--fg)}
+#notaPri p{margin:4px 0 0} #notaPri .ej{color:var(--muted)}
 .revisa{margin:0 0 4px;padding:10px 12px;border-radius:10px;background:var(--toca);font-size:15px;font-weight:600}
 .op:has([name=rep]:checked){border:2px solid var(--fg);padding:7px 13px;background:var(--toca)}
 #entre{padding:4px 4px 0 36px}
