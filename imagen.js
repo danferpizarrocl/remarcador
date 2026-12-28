@@ -94,7 +94,7 @@
       linea(x,y);
       nombre(x,o.nombre,y+72,44,700,600);
       monto(x,P(o.total),y+76,54,marca(r,o));
-      texto(x,(o.principal?'Resto de la boleta  =  ':'Lectura '+K(o.anterior)+' → '+K(o.actual)+'  =  ')+K(o.consumo)+' kWh'+(o.extra?(o.extra<0?'  −  '+K(-o.extra)+' descontados':'  +  '+K(o.extra)+' repartidos'):''),M,y+126,32,400,GRIS,W-2*M);
+      texto(x,(o.principal?'Resto de la boleta  =  ':'Lectura '+K(o.anterior)+' → '+K(o.actual)+'  =  ')+K(o.consumo)+' kWh'+(o.extra?(o.extra<0?'  −  '+K(-o.extra)+(o.principal?' repartidos':' descontados'):'  +  '+K(o.extra)+' repartidos'):''),M,y+126,32,400,GRIS,W-2*M);
       texto(x,'Consumo '+P(o.pagoKwh)+'  +  servicios comunes '+P(o.comunes),M,y+174,32,400,GRIS,W-2*M);
       y+=216;
     });
@@ -106,7 +106,7 @@
   }
   function filaExtra(o){
     var K=Calc.kwh;
-    return !o.extra?[]:o.extra<0?[['Descuento','−'+K(-o.extra)+' kWh']]:[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']];
+    return !o.extra?[]:o.extra<0?[[o.principal?'Repartido':'Descuento','−'+K(-o.extra)+' kWh']]:[['Parte de kWh faltantes','+'+K(o.extra)+' kWh']];
   }
   function individual(d,r,o,nombreApp,mes,periodo){
     var P=Calc.pesos,K=Calc.kwh,l=lienzo(970+(o.extra?76:0)-(o.principal?152:0)+(periodo?76:0),nombreApp,o.nombre,mes),x=l.x,y=266;

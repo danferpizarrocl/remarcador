@@ -21,7 +21,7 @@
       principal:!!m.principal,medidores:lista(m.medidores).map(function(x){return {id:id(x&&x.id),nombre:txt(x.nombre,30)||'Remarcador',anterior:num(x.anterior),actual:num(x.actual)}})};
     if(!o.medidores.length)malo();
     Calc.CARGOS.forEach(function(c){var v=num((m.cargos||{})[c.id]);if(v!=null)o.cargos[c.id]=v});
-    var es=function(i){return o.medidores.some(function(x){return x.id===i})},p=m.periodo,d=m.medidor,r=m.reparto;
+    var es=function(i){return i==='principal'&&o.principal||o.medidores.some(function(x){return x.id===i})},p=m.periodo,d=m.medidor,r=m.reparto;
     if(p&&DIA.test(p.desde)&&DIA.test(p.hasta))o.periodo={desde:p.desde,hasta:p.hasta};
     if(cliente(m.cliente))o.cliente=cliente(m.cliente);
     titular(o,m.titular);

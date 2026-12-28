@@ -69,13 +69,19 @@
     /* La casa principal no tiene remarcador: consume lo que queda de la boleta. Si los remarcadores la superan, no le queda nada y sobra la diferencia. */
     if(m.principal){
       r.medidores.push({id:'principal',principal:true,nombre:'Casa principal',consumo:Math.max(0,r.sinRegistrar)});
+      r.resto=Math.max(0,r.sinRegistrar);
       r.sinRegistrar=Math.min(0,r.sinRegistrar);
     }
     /* El reparto vale solo para la diferencia con que se autorizó: si cambia una lectura, hay que decidir de nuevo. */
-    var p=m.reparto,a=p&&r.sinRegistrar&&p.kwh===r.sinRegistrar?(p.a==='todos'?r.medidores.filter(function(o){return !o.principal}):r.medidores.filter(function(o){return [].concat(p.a).indexOf(o.id)>=0})):[];
+    var p=m.reparto,dif=r.sinRegistrar||r.resto||0,a=p&&dif&&p.kwh===dif?(p.a==='todos'?r.medidores.filter(function(o){return !o.principal||dif>0}):r.medidores.filter(function(o){return [].concat(p.a).indexOf(o.id)>=0})):[];
     /* Si los remarcadores suman más que la boleta, la parte es un descuento; nadie puede quedar bajo cero. */
-    if(a.some(function(o){return o.consumo+r.sinRegistrar/a.length<0}))a=[];
-    a.forEach(function(o){o.extra=r.sinRegistrar/a.length});
+    if(a.some(function(o){return o.consumo+dif/a.length<0}))a=[];
+    a.forEach(function(o){o.extra=dif/a.length});
+    /* Repartir lo que quedaba para la casa principal: ella lo entrega y conserva solo su parte. */
+    if(a.length&&r.resto){
+      r.medidores.forEach(function(o){if(o.principal)o.extra=limpio((o.extra||0)-dif)});
+      r.sinRegistrar=dif;
+    }
     r.repartido=a.length>0;r.repartidoA=r.repartido&&p.a!=='todos'?a.map(function(o){return o.nombre}):null;
 
     r.totalRemarcadores=0;
