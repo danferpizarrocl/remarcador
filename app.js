@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.15';
+var APP_NAME=document.title,APP_VERSION='2.16';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -98,7 +98,7 @@ var APP_NAME=document.title,APP_VERSION='2.15';
   function pintarMes(){
     pintarBoletaGuardada();
     var a=datos.actual;
-    $('mes').value=a.mes;$('mes').disabled=!!datos.pausa;
+    $('mes').value=a.mes;
     $('mes').onchange=function(){if(/^\d{4}-\d{2}$/.test(this.value)){a.mes=this.value;guardar()}else this.value=a.mes};
     pintarCliente();
     conectar($('kwh'),a,'kwh','kwh');conectar($('elec'),a,'elec','pesos');conectar($('total'),a,'total','pesos');
@@ -120,6 +120,9 @@ var APP_NAME=document.title,APP_VERSION='2.15';
     $('cortaKwh').textContent=K(a.kwh)+' kWh';$('cortaTotal').textContent=P(a.total);
     $('boletaDatos').disabled=!editable;
     $('notaBloqueo').hidden=editable;
+    /* El mes sale de la boleta leída; solo se elige al escribirla a mano. */
+    var elegir=!confirmada()&&!datos.pausa;$('campoMes').hidden=!elegir;
+    $('tituloBoleta').textContent='Boleta'+(elegir&&!plegada?'':' de '+mesTexto(a.mes).toLowerCase());
     var b=$('plegarBoleta');b.hidden=!lista;b.setAttribute('aria-expanded',!plegada);b.classList.toggle('abierto',!plegada);
     b.innerHTML=ic('flecha')+(plegada?'Ver todos los datos':'Ocultar los datos');
   }
@@ -662,7 +665,7 @@ var APP_NAME=document.title,APP_VERSION='2.15';
         var o=q.o;
         return '<div class="tarjeta"><h3>'+ic(o.principal||o.casa?'casa':'medidor')+esc(o.nombre)+(o.casa&&o.nombre!=='Casa principal'?' (casa principal)':'')+'</h3>'+dl((o.principal?[]:[['Lecturas',K(o.anterior)+' → '+K(o.actual)]]).concat([[o.principal?'Consumo (resto de la boleta)':'Consumo',K(o.consumo)+' kWh']],
           Imagen.filaExtra(o),
-          [['Costo de cada kWh',P(r.costoKwh,2)],['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1,Imagen.marca(r,o)]]))+'</div>'}).join('')+'</div>';
+          [['Pago por consumo',P(o.pagoKwh)],['Servicios comunes',P(o.comunes)],['Total del mes',P(o.total),1,Imagen.marca(r,o)]]))+'</div>'}).join('')+'</div>';
   }
   /* ---------- Compartir: primero cómo, después qué ---------- */
   function nodosDe(r){return r.medidores.map(function(o){return {top:Imagen.marca(r,o),n:o.nombre,p:o.principal||o.casa,i2:o.casa,a:K(o.consumo+(o.extra||0))+' kWh',b:P(o.total)}})}

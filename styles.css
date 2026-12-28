@@ -191,7 +191,7 @@ dialog h2{margin:0 0 6px;overflow-wrap:anywhere}
 #boletaDatos:disabled #agregarOtro,#boletaDatos:disabled #agregarOtro+.nota,#boletaDatos:disabled .quitar{display:none}
 #notaBloqueo{margin:12px 0 0}
 #notaBloqueo .ic{width:18px;height:18px;margin-right:5px;vertical-align:-4px}
-.capsula.menos.menos.menos{background:#1557C0}
+.capsula.menos{background:#1557C0!important}
 /* Desplegada, el botón para ocultar flota al medio, sobre el menú, y se alcanza desde cualquier parte. */
 #plegarBoleta.abierto{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));width:auto;margin:0;padding:0 24px;border-radius:99px;background:var(--fg);color:var(--bg);border-color:var(--bg);white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 #v-mes:has(#plegarBoleta.abierto:not([hidden])){padding-bottom:76px}

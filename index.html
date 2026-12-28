@@ -68,10 +68,8 @@
   <div id="banda" role="status" hidden><p></p><button type="button"></button></div>
   <section id="v-casas" hidden></section>
   <section id="v-mes">
-    <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-mes"/></svg>Mes de la boleta</span><input type="month" id="mes"></label>
-
     <div class="cols"><div>
-    <h2><svg class="ic" aria-hidden="true"><use href="#i-boleta"/></svg>Boleta</h2>
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-boleta"/></svg><span id="tituloBoleta">Boleta</span></h2>
     <div class="par">
       <button class="btn" id="subir"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg><span>Subir PDF</span></button>
       <button class="btn" id="foto"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg><span>Desde foto</span></button>
@@ -89,6 +87,7 @@
       <p class="nota" id="notaBloqueo" hidden><svg class="ic" aria-hidden="true"><use href="#i-candado"/></svg>Datos bloqueados. Si hay un error, sube la boleta de nuevo.</p>
       <button type="button" class="btn sec" id="plegarBoleta" aria-controls="boletaDatos" hidden></button>
       <fieldset id="boletaDatos">
+      <label class="campo" id="campoMes"><span><svg class="ic" aria-hidden="true"><use href="#i-mes"/></svg>Mes de la boleta</span><input type="month" id="mes"></label>
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-rayo"/></svg>kWh consumidos</span><small>Sale entre paréntesis en el detalle de la cuenta, junto a "Electricidad consumida".</small>
         <input id="kwh" data-t="kwh" inputmode="decimal" autocomplete="off" placeholder="0"></label>
       <label class="campo"><span><svg class="ic" aria-hidden="true"><use href="#i-peso"/></svg>Costo de la electricidad ($)</span><small>El monto de "Electricidad consumida".</small>
