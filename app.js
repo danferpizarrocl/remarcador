@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='2.16';
+var APP_NAME=document.title,APP_VERSION='3.7';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -305,16 +305,68 @@ var APP_NAME=document.title,APP_VERSION='2.16';
     return {decir:function(t){s.textContent=t},listo:function(){$('subir').disabled=$('foto').disabled=false;s.textContent=antes}};
   }
   $('archivoPdf').onchange=function(){
-    var f=this.files[0],l;this.value='';if(!f)return;
-    l=leyendo($('subir'),'Leyendo…');
-    Boleta.leer(f).then(function(b){b.original=originalDe(f,'application/pdf');comprobarBoleta(b)},function(e){avisar(e.aviso)}).then(l.listo);
+    var f=this.files[0];this.value='';if(f)leerPdf(f,comprobarBoleta);
   };
+  function leerPdf(f,alLeer){
+    var l=leyendo($('subir'),'Leyendo…');
+    Boleta.leer(f).then(function(b){b.original=originalDe(f,'application/pdf');return alLeer(b)},function(e){avisar(e.aviso)}).then(l.listo);
+  }
   $('archivoCamara').onchange=$('archivoImagen').onchange=function(){
-    var f=this.files[0],l;this.value='';if(!f)return;
-    $('dlgFoto').close();l=leyendo($('foto'),'Preparando…');
-    Foto.leer(f,function(p){l.decir(p==null?'Preparando…':'Leyendo '+p+'%')})
-      .then(function(b){b.original=originalDe(f);comprobarBoleta(b)},function(e){avisar(e.aviso)}).then(l.listo);
+    var f=this.files[0];this.value='';if(!f)return;
+    $('dlgFoto').close();leerFoto(f,comprobarBoleta);
   };
+  function leerFoto(f,alLeer){
+    var l=leyendo($('foto'),'Preparando…');
+    Foto.leer(f,function(p){l.decir(p==null?'Preparando…':'Leyendo '+p+'%')})
+      .then(function(b){b.original=originalDe(f);return alLeer(b)},function(e){avisar(e.aviso)}).then(l.listo);
+  }
+  /* ---------- Boleta recibida desde el menú Compartir del celular (la guarda sw.js) ---------- */
+  var RECIBIDA='remarcador-recibida',inicioListo=new Promise(function(si){alIniciar=si}),alIniciar;
+  function tomarRecibida(){
+    if(!window.caches)return Promise.resolve(null);
+    return caches.open(RECIBIDA).then(function(c){return c.match('boleta')}).then(function(r){
+      return r?r.blob().then(function(b){return new File([b],decodeURIComponent(r.headers.get('x-nombre')||''),{type:r.headers.get('content-type')||''})}):null;
+    }).then(function(f){return caches.delete(RECIBIDA).then(function(){return f})}).catch(function(){return null});
+  }
+  function recibirBoleta(){
+    var q=new URLSearchParams(location.search).get('boleta');if(q===null){tomarRecibida();return}
+    history.replaceState(null,'',location.pathname);
+    tomarRecibida().then(function(f){
+      if(!f){inicioListo.then(function(){avisar('No llegó la boleta. Compártela de nuevo o súbela aquí.')});return}
+      if(primera){pendiente={seguir:function(){abrirRecibida(f)},cancelar:function(){if(!primera)abrirRecibida(f)}};return}
+      abrirRecibida(f);
+      if(+q>1)inicioListo.then(function(){avisar('Llegaron '+q+' archivos. Abrí solo el primero.')});
+    });
+  }
+  function abrirRecibida(f){
+    ir('mes');
+    f.slice(0,1024).text().then(function(t){
+      (t.indexOf('%PDF')>=0?leerPdf:leerFoto)(f,function(b){return inicioListo.then(function(){deQueCasa(b)})});
+    });
+  }
+  /* La casa se sabe por el N° de cliente (en una foto puede fallar algún dígito) o, si no viene, por el medidor.
+     Si el número no está en ninguna, es una casa nueva, una que aún no lo tiene o un error de lectura. */
+  function deQueCasa(b){
+    var n=b.medidor&&b.medidor.n,hs=todo.hogares,cerca=b.ocr&&b.cliente?hs.filter(function(x){return x.cliente&&x.cliente.length===b.cliente.length&&!muyDistinto(x.cliente,b.cliente)}):[];
+    var h=hs.find(function(x){return b.cliente?igualNum(x.cliente,b.cliente):igualNum(medidorDe(x),n)})||(cerca.length===1?cerca[0]:hs.length===1?hs[0]:null);
+    function seguir(x){
+      if(x!==datos)usarHogar(x);ir('mes');
+      if(x.pausa){soltarBoleta(b);avisar('Estás corrigiendo un mes. Termínalo y comparte la boleta de nuevo.');return}
+      comprobarBoleta(b);
+    }
+    if(h){seguir(h);return}
+    var d=$('dlgCliente'),va=null,crear=false,op=b.cliente?hs.filter(function(x){return !x.cliente}):hs;
+    $('cliCuerpo').innerHTML=ic('alerta').replace('class="ic"','class="ic alerta"')+'<h2 id="cliTitulo">'+(b.cliente?'Este N° de cliente no está en tus casas':'No pude leer el N° de cliente')+'</h2>'+
+      (b.cliente?'<dl class="datos"><div><dt>El de la boleta</dt><dd class="mal">'+esc(b.cliente)+'</dd></div></dl><p>Puede ser una casa nueva o un error de lectura. Compáralo con tu boleta.</p>':'<p>Sin ese número no sé de qué casa es. Elígela, o cancela y carga la boleta de nuevo.</p>')+
+      op.map(function(x,i){return '<button class="btn sec" data-casa="'+i+'">Es de '+esc(x.nombre)+(b.cliente?', que aún no tiene número':'')+'</button>'}).join('')+
+      '<button class="btn'+(b.cliente?'':' sec')+'" id="cliCrear">'+ic('mas')+'Crear casa nueva</button><button class="btn sec" id="cliNo">Cancelar</button>';
+    $('cliCuerpo').querySelectorAll('[data-casa]').forEach(function(x){x.onclick=function(){va=op[+x.dataset.casa];d.close()}});
+    $('cliCrear').onclick=function(){crear=true;pendiente={cliente:b.cliente||null,seguir:function(){comprobarBoleta(b)},cancelar:function(){soltarBoleta(b)}};d.close();pedirHogar()};
+    $('cliNo').onclick=function(){d.close()};
+    d.onclose=function(){if(va)seguir(va);else if(!crear)soltarBoleta(b)};
+    d.showModal();
+  }
+  function soltarBoleta(b){(b.vistas||[]).forEach(function(c){c.width=c.height=0})}
   /* Revisión paso a paso. Lo leído no pasa a la app hasta confirmar todos los datos y que el detalle cuadre. */
   var DESC=' (descuenta)';
   function pasosDe(b){
@@ -1169,7 +1221,7 @@ var APP_NAME=document.title,APP_VERSION='2.16';
   document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){abierto=null;ir(b.dataset.ir)}});
   document.querySelectorAll('[data-nombre]').forEach(function(e){e.textContent=APP_NAME});
   document.querySelectorAll('[data-version]').forEach(function(e){e.textContent='Versión '+APP_VERSION});
-  pintarHogarActual();pintarMes();ir('casas');
-  setTimeout(function(){var s=$('splash');s.classList.add('fuera');setTimeout(function(){s.remove();if(primera)pedirHogar()},450)},1500);
+  pintarHogarActual();pintarMes();ir('casas');recibirBoleta();
+  setTimeout(function(){var s=$('splash');s.classList.add('fuera');setTimeout(function(){s.remove();if(primera)pedirHogar();alIniciar()},450)},1500);
   if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v='+APP_VERSION).catch(function(){})});
 })();

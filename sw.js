@@ -8,13 +8,24 @@ self.addEventListener('install',e=>{
 /* El lector de fotos pesa varios MB: se guarda aparte la primera vez que se usa y no se vuelve a bajar en cada versión.
    Si se cambia algo en vendor/ocr, hay que subir este número. */
 const OCR='remarcador-ocr-1';
+/* Boleta que llega desde el menú Compartir del celular: queda aquí solo hasta que la app la abre. */
+const RECIBIDA='remarcador-recibida';
+async function recibir(r){
+  let n=0;
+  try{
+    const fs=(await r.formData()).getAll('boleta').filter(f=>f&&f.size),f=fs[0];n=fs.length;
+    if(f)await (await caches.open(RECIBIDA)).put('boleta',new Response(f,{headers:{'content-type':f.type||'application/octet-stream','x-nombre':encodeURIComponent(f.name||'')}}));
+  }catch(e){n=0}
+  return Response.redirect('./?boleta='+n,303);
+}
 /* Solo borra cachés de esta app: las otras apps comparten el mismo dominio. */
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('remarcador-')&&k!==CACHE&&k!==OCR).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('remarcador-')&&k!==CACHE&&k!==OCR&&k!==RECIBIDA).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 /* Con internet trae la versión más nueva; sin internet (o muy lento) usa la copia guardada. */
 self.addEventListener('fetch',e=>{
   const r=e.request;
+  if(r.method==='POST'&&new URL(r.url).pathname===new URL('compartida',self.registration.scope).pathname){e.respondWith(recibir(r));return}
   if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
   if(new URL(r.url).pathname.includes('/vendor/ocr/')){
     e.respondWith((async()=>{
