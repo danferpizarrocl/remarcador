@@ -27,6 +27,7 @@
     titular(o,m.titular);
     if(es(m.casaRem))o.casaRem=m.casaRem;
     if(m.sinPrincipal)o.sinPrincipal=true;
+    if(m.confirmada)o.confirmada=true;
     if(d){o.medidor={n:txt(String(d.n||''),20)};['anterior','actual','cte'].forEach(function(k){if(num(d[k])!=null)o.medidor[k]=d[k]})}
     if(r&&num(r.kwh)!=null&&(r.a==='todos'||[].concat(r.a).every(es)))o.reparto={a:r.a,kwh:r.kwh};
     return o;
