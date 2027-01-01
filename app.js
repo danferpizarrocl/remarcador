@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='4.1';
+var APP_NAME=document.title,APP_VERSION='4.2';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -480,8 +480,8 @@ var APP_NAME=document.title,APP_VERSION='4.1';
   var DESC=' (descuenta)';
   function pasosDe(b){
     var d=b.donde||{};
-    /* El número de cliente se confirma solo la primera vez de cada casa; después se compara al cargar la boleta. */
-    return (datos.cliente||simulando?[]:[{t:'N° de cliente',tipo:'cliente',o:b,k:'cliente',en:d.cliente}]).concat([{t:'Período',tipo:'mes',o:b,k:'mes',en:d.mes},{t:'kWh consumidos',tipo:'kwh',o:b,k:'kwh',en:d.kwh}],b.medidor?[{t:'Medidor principal',tipo:'medidor',o:b,k:'medidor',en:d.medidor}]:[],[
+    /* El número de cliente se muestra siempre, para que se vea que se leyó y de qué casa es. */
+    return (simulando?[]:[{t:'N° de cliente',tipo:'cliente',o:b,k:'cliente',en:d.cliente}]).concat([{t:'Período',tipo:'mes',o:b,k:'mes',en:d.mes},{t:'kWh consumidos',tipo:'kwh',o:b,k:'kwh',en:d.kwh}],b.medidor?[{t:'Medidor principal',tipo:'medidor',o:b,k:'medidor',en:d.medidor}]:[],[
       {t:'Electricidad consumida',tipo:'pesos',o:b,k:'elec',en:d.elec},{t:'Total a pagar',tipo:'pesos',o:b,k:'total',en:d.total}],
       Calc.CARGOS.map(function(c){return {t:c.label,resta:c.resta,tipo:'pesos',o:b.cargos,k:c.id,en:d[c.id],cargo:true}}),
         b.otros.map(function(o,i){return {t:o.nombre,tipo:'pesos',o:o,k:'monto',en:d['otro'+i],otro:true}}));
@@ -569,7 +569,7 @@ var APP_NAME=document.title,APP_VERSION='4.1';
     }
     pantalla(cabecera()+cuerpo+
       (falta?'<button class="btn" id="revCorregir" data-foco>'+ic('corregir')+'Escribir el dato</button><button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button>'
-        :(et.c==='serv'?'<div class="fijo">':'')+'<button class="btn" id="revSi" data-foco>'+ic(et.c==='cliente'&&!b.cliente?'flecha':'listo')+(et.c==='cliente'&&!b.cliente?'Seguir sin el número':'Sí, está bien')+'</button>'+(et.c==='serv'?'<button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button></div>'
+        :(et.c==='serv'?'<div class="fijo">':'')+'<button class="btn" id="revSi" data-foco>'+ic(et.c==='cliente'&&!b.cliente?'flecha':'listo')+(et.c==='cliente'&&!b.cliente?datos.cliente?'Seguir':'Seguir sin el número':'Sí, está bien')+'</button>'+(et.c==='serv'?'<button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button></div>'
           :'<div class="par pie"><button class="btn sec" id="revAtras">'+ic('deshacer')+'Anterior</button><button class="btn sec" id="revCorregir">'+ic('corregir')+(et.c==='cliente'&&!b.cliente?'Escribirlo':'Corregir')+'</button></div>')));
     if(et.c==='serv')seguirCuenta(et);
     else mostrarEnBoleta(et.c==='kwh'&&!p.en?et.ps[1]:p);
@@ -586,8 +586,8 @@ var APP_NAME=document.title,APP_VERSION='4.1';
   }
   function cuerpoCliente(){
     var c=leida.cliente,n=esc(datos.nombre);
-    return '<p class="preg" id="revPregunta">'+(c?'¿Este dato está bien?':'No encontré el número de cliente. Puedes escribirlo o seguir sin él.')+'</p>'+
-      (c?'<p class="valor"><small>Número de cliente</small>'+esc(c)+'</p>'+(simulando?'':igualNum(c,datos.cliente)?'<p class="estado ok" id="revCliente">Es el de '+n+'</p>'
+    return '<p class="preg" id="revPregunta">'+(c?'¿Este dato está bien?':datos.cliente?'No encontré el número de cliente en esta boleta. El de '+n+' es '+esc(datos.cliente)+'.':'No encontré el número de cliente. Puedes escribirlo o seguir sin él.')+'</p>'+
+      (c?'<p class="valor"><small>Número de cliente</small>'+esc(c)+'</p>'+(simulando?'':igualNum(c,datos.cliente)?'<p class="estado ok" id="revCliente">✓ Es el de '+n+'</p>'
         :datos.cliente?'<p class="estado mal" id="revCliente">El de '+n+' es '+esc(datos.cliente)+'</p>':'<p class="nota" id="revCliente">Quedará guardado en '+n+', para avisarte si cargas la boleta de otra casa.</p>'):'');
   }
   /* Un cargo que no se vio en la boleta: vale 0 si nadie dice otra cosa. */
