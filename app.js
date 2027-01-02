@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='4.3';
+var APP_NAME=document.title,APP_VERSION='4.5';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -1116,13 +1116,18 @@ var APP_NAME=document.title,APP_VERSION='4.3';
     var l=$('listaCasas');if(l)$('masCasas').hidden=l.scrollTop>16||l.scrollHeight-l.clientHeight<24;
   }
   addEventListener('resize',avisoMas);
+  /* En el inicio, el botón de día y noche va dentro de la etiqueta de la primera casa; en el resto, arriba. */
+  var tema=$('tema');
+  function guardarTema(){document.querySelector('header').appendChild(tema)}
   function pintarCasas(){
     var v=$('v-casas');
+    guardarTema();
     v.innerHTML='<div id="listaCasas" class="n'+Math.min(todo.hogares.length,3)+'">'+todo.hogares.map(function(h){
       var a=h.pausa||h.actual,e=estadoMes(h);
       return '<div class="casaT"><button type="button" class="casaG" data-h="'+esc(h.id)+'">'+Instalacion.dibujar([],a.medidores.map(function(m){var c=!a.principal&&m.id===a.casaRem;return {p:c,i2:c}}).concat(a.principal?[{p:true}]:[]),true)+
         '<span><b>'+esc(h.nombre)+'</b><small>'+cantidadTexto(a)+'</small><em'+(e.ok?' class="ok"':'')+'>'+e.t+'</em></span></button><button type="button" class="tacho" data-e="'+esc(h.id)+'" title="Eliminar" aria-label="Eliminar '+esc(h.nombre)+'">'+ic('basura')+'</button></div>'}).join('')+
       '</div><p id="masCasas" aria-hidden="true">Desliza para ver más ↓</p><button class="btn sec" id="agregarHogar">'+ic('mas')+'Agregar casa</button>';
+    v.querySelector('.casaT').appendChild(tema);
     pintarRecordatorio(v);
     $('listaCasas').onscroll=avisoMas;avisoMas();
     v.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){
@@ -1315,6 +1320,59 @@ var APP_NAME=document.title,APP_VERSION='4.3';
   };
   sis.addEventListener('change',pintarTema);pintarTema();
 
+  /* ---------- Botón atrás del celular ----------
+     Cada pantalla, ventana y paso de la boleta ocupa un lugar en el historial del navegador; atrás retrocede uno.
+     Lo que se abra o cierre con los botones de la app se empareja solo, así que las pantallas nuevas no necesitan nada especial. */
+  var pantallas=[],ventanas=[],lugar=0,esperando=0,turno=0;
+  /* Al recargar se parte en el inicio: este punto pasa a ser el primero. */
+  if(history.state&&history.state.n)history.replaceState({n:0},'');
+  function anotarPantalla(v){
+    var k=v==='historial'&&abierto?abierto:'',i=pantallas.findIndex(function(p){return p.v===v&&p.k===k});
+    /* Volver a una pantalla ya visitada no alarga el camino: así atrás nunca da vueltas en círculo. */
+    if(v==='casas')pantallas=[];else if(i>=0)pantallas.length=i+1;else pantallas.push({v:v,k:k});
+    emparejar();
+  }
+  function profundidad(){
+    var n=pantallas.length+ventanas.filter(function(d){return !(primera&&d.id==='dlgHogar')}).length;
+    return n+($('dlgBoleta').open&&leida&&leida.e>=0?Math.min(leida.e,etapas().length)+1+($('cVolver')?1:0):0);
+  }
+  function emparejar(){if(!turno)turno=setTimeout(function(){turno=0;alinear()},0)}
+  function alinear(){
+    if(esperando)return;
+    var n=profundidad();
+    while(lugar<n)history.pushState({n:++lugar},'');
+    if(lugar>n){
+      esperando=setTimeout(function(){esperando=0;lugar=(history.state&&history.state.n)||0},3000);
+      history.go(n-lugar);
+    }
+  }
+  function cerrarVentana(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()}
+  function unoAtras(){
+    var d=ventanas[ventanas.length-1];
+    if(d){cerrarVentana(d);ventanas=ventanas.filter(function(x){return x.open});return}
+    if(!pantallas.length)return;
+    pantallas.pop();
+    var p=pantallas[pantallas.length-1]||{v:'casas',k:''};abierto=p.k||null;ir(p.v);
+  }
+  addEventListener('popstate',function(e){
+    lugar=(e.state&&e.state.n)||0;
+    if(esperando){clearTimeout(esperando);esperando=0}
+    else for(var i=profundidad()-lugar;i>0;i--)unoAtras();
+    emparejar();
+  });
+  (function(){
+    var ds=document.querySelectorAll('dialog'),o=new MutationObserver(function(){
+      ventanas=ventanas.filter(function(d){return d.open});
+      ds.forEach(function(d){if(d.open&&ventanas.indexOf(d)<0)ventanas.push(d)});
+      emparejar();
+    });
+    /* El cierre lo maneja la app: si lo hiciera el navegador, dos "atrás" seguidos perderían la revisión de la boleta. */
+    ds.forEach(function(d){d.setAttribute('closedby','none');o.observe(d,{attributes:true,attributeFilter:['open']})});
+    o.observe($('revCuerpo'),{childList:true});
+    if('closedBy' in HTMLDialogElement.prototype)document.addEventListener('keydown',function(e){
+      var d=ventanas[ventanas.length-1];if(e.key==='Escape'&&d&&!e.defaultPrevented){e.preventDefault();cerrarVentana(d)}});
+  })();
+
   /* ---------- Navegación e inicio ---------- */
   function ir(v){
     /* Las casas son datos reales: al ir a verlas, la simulación termina. */
@@ -1324,13 +1382,13 @@ var APP_NAME=document.title,APP_VERSION='4.3';
     document.querySelectorAll('nav button').forEach(function(b){if(b.dataset.ir===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
     var c=v==='casas';$('hogarActual').hidden=c;
     pintarBanda();if(c)$('banda').hidden=true;
-    $('ajustes').hidden=c;document.querySelector('nav').hidden=c;document.body.classList.toggle('inicio',c);$('tema').classList.toggle('solo',c);
-    if(c)pintarCasas();
+    $('ajustes').hidden=c;document.querySelector('nav').hidden=c;document.body.classList.toggle('inicio',c);
+    if(c)pintarCasas();else guardarTema();
     if(v==='mes'){recoger();pintarCliente();pintarMedidores()}
     if(v==='ajustes')pintarAjustes();
     if(v==='resultado')pintarResultado();
     if(v==='historial')pintarHistorial();
-    scrollTo(0,0);
+    anotarPantalla(v);scrollTo(0,0);
   }
   document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){abierto=null;ir(b.dataset.ir)}});
   document.querySelectorAll('[data-nombre]').forEach(function(e){e.textContent=APP_NAME});

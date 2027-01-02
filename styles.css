@@ -23,7 +23,6 @@ h1{font-size:25px;line-height:1.15;margin:0}
 header>div{min-width:0}
 #ajustes,#tema{flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center;border:1px solid var(--muted);border-radius:12px;background:var(--surface);color:var(--fg);cursor:pointer}
 #tema svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#tema.solo{margin-left:auto}
 #tema.oscuro .luna,#tema:not(.oscuro) .sol{display:none}
 header p{margin:2px 0 0;color:var(--muted);font-size:14px}
 h2{font-size:20px;margin:26px 0 10px}
@@ -96,7 +95,10 @@ input:disabled{opacity:.8;border-style:dashed}
 /* Pantalla inicial: las casas se reparten el alto; si no caben cómodas, la lista se desliza. */
 body.inicio{display:flex;flex-direction:column;height:100dvh;padding-bottom:0;overflow:hidden}
 .inicio header,.inicio main{width:100%}
-.inicio header{flex:none}
+.inicio header{position:absolute;width:auto;padding:0}
+.inicio main{padding-top:calc(16px + env(safe-area-inset-top))}
+/* Fundido con la etiqueta, igual que el basurero. */
+.casaT #tema{position:absolute;right:4px;top:4px;width:48px;height:48px;border:0;border-radius:14px;background:none}
 /* En el inicio no se ve el nombre de la app; queda solo para los lectores de pantalla. */
 .inicio h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .inicio main{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -114,6 +116,8 @@ body.inicio{display:flex;flex-direction:column;height:100dvh;padding-bottom:0;ov
 .casaG em{display:block;font-style:normal;font-weight:600;padding-right:36px}
 .tacho{position:absolute;right:4px;bottom:4px;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:14px;background:none;color:var(--mal);cursor:pointer}
 .tacho .ic{margin:0;width:23px;height:23px}
+.n3 .casaT:has(#tema) b{padding-right:36px}
+@media (max-height:699px){.n2 .casaT:has(#tema) b{padding-right:36px}}
 .n1 .casaG{flex-direction:column;justify-content:center;gap:18px;text-align:center}
 .n1 .casaG>span{flex:none;width:100%}
 .n1 .instalacion{flex:0 1 auto;width:min(76%,300px);max-height:46dvh}
