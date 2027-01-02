@@ -1,4 +1,4 @@
-var APP_NAME=document.title,APP_VERSION='4.5';
+var APP_NAME=document.title,APP_VERSION='4.6';
 (function(){
   'use strict';
   var CLAVE='remarcador.hogares',CLAVE_VIEJA='remarcador.datos',MAX=30,$=function(id){return document.getElementById(id)};
@@ -1126,8 +1126,9 @@ var APP_NAME=document.title,APP_VERSION='4.5';
       var a=h.pausa||h.actual,e=estadoMes(h);
       return '<div class="casaT"><button type="button" class="casaG" data-h="'+esc(h.id)+'">'+Instalacion.dibujar([],a.medidores.map(function(m){var c=!a.principal&&m.id===a.casaRem;return {p:c,i2:c}}).concat(a.principal?[{p:true}]:[]),true)+
         '<span><b>'+esc(h.nombre)+'</b><small>'+cantidadTexto(a)+'</small><em'+(e.ok?' class="ok"':'')+'>'+e.t+'</em></span></button><button type="button" class="tacho" data-e="'+esc(h.id)+'" title="Eliminar" aria-label="Eliminar '+esc(h.nombre)+'">'+ic('basura')+'</button></div>'}).join('')+
-      '</div><p id="masCasas" aria-hidden="true">Desliza para ver más ↓</p><button class="btn sec" id="agregarHogar">'+ic('mas')+'Agregar casa</button>';
-    v.querySelector('.casaT').appendChild(tema);
+      '</div><p id="masCasas" aria-hidden="true">Desliza para ver más ↓</p>';
+    var t=v.querySelector('.casaT');t.appendChild(tema);
+    t.insertAdjacentHTML('beforeend','<button type="button" id="agregarHogar" title="Agregar casa" aria-label="Agregar casa">'+ic('casa-mas')+'</button>');
     pintarRecordatorio(v);
     $('listaCasas').onscroll=avisoMas;avisoMas();
     v.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){

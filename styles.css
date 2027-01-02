@@ -96,17 +96,18 @@ input:disabled{opacity:.8;border-style:dashed}
 body.inicio{display:flex;flex-direction:column;height:100dvh;padding-bottom:0;overflow:hidden}
 .inicio header,.inicio main{width:100%}
 .inicio header{position:absolute;width:auto;padding:0}
-.inicio main{padding-top:calc(16px + env(safe-area-inset-top))}
+.inicio main{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 /* Fundido con la etiqueta, igual que el basurero. */
-.casaT #tema{position:absolute;right:4px;top:4px;width:48px;height:48px;border:0;border-radius:14px;background:none}
+.casaT #tema,#agregarHogar{position:absolute;right:4px;top:4px;width:48px;height:48px;border:0;border-radius:14px;background:none}
 /* En el inicio no se ve el nombre de la app; queda solo para los lectores de pantalla. */
 .inicio h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .inicio main{flex:1;min-height:0;display:flex;flex-direction:column}
 #v-casas{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 #listaCasas{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;border-radius:18px;scrollbar-width:none}
 #listaCasas::-webkit-scrollbar{display:none}
-#agregarHogar{flex:none;margin:12px 0 calc(16px + env(safe-area-inset-bottom))}
-#masCasas{position:absolute;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:7px 16px;border-radius:20px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}
+#agregarHogar{left:4px;right:auto;display:grid;place-items:center;padding:0;color:var(--fg);cursor:pointer}
+#agregarHogar .ic{margin:0;width:30px;height:30px}
+#masCasas{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;padding:7px 16px;border-radius:20px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}
 .casaT{position:relative;flex:1 0 176px;min-height:min-content;display:flex;border:2px solid var(--marca);border-radius:18px;background:var(--surface)}
 .casaG{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding:14px;border:0;border-radius:16px;background:none;color:var(--fg);font:400 15px/1.35 system-ui,Roboto,sans-serif;text-align:left;cursor:pointer}
 .casaG .instalacion{flex:0 1 150px;width:auto;min-width:0;height:auto;margin:0}
@@ -116,8 +117,9 @@ body.inicio{display:flex;flex-direction:column;height:100dvh;padding-bottom:0;ov
 .casaG em{display:block;font-style:normal;font-weight:600;padding-right:36px}
 .tacho{position:absolute;right:4px;bottom:4px;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:14px;background:none;color:var(--mal);cursor:pointer}
 .tacho .ic{margin:0;width:23px;height:23px}
-.n3 .casaT:has(#tema) b{padding-right:36px}
-@media (max-height:699px){.n2 .casaT:has(#tema) b{padding-right:36px}}
+/* Con varias casas, la primera deja libre la franja de arriba para los dos botones. */
+.n3 .casaT:has(#tema) .casaG{padding-top:48px}
+@media (max-height:699px){.n2 .casaT:has(#tema) .casaG{padding-top:48px}}
 .n1 .casaG{flex-direction:column;justify-content:center;gap:18px;text-align:center}
 .n1 .casaG>span{flex:none;width:100%}
 .n1 .instalacion{flex:0 1 auto;width:min(76%,300px);max-height:46dvh}
